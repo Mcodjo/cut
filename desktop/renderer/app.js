@@ -4,6 +4,7 @@ const API = desktop?.apiBase || 'http://127.0.0.1:8765';
 const state = {
   styleMode: 'motion',
   montageStyleId: null,
+  styles: [],
   files: [],
   fileInfos: [],
   photoPaths: [],
@@ -271,6 +272,8 @@ async function loadMontageStyles() {
   } catch {
     return;
   }
+  state.styles = styles;
+  populateStyleSelect($('vdc-style'), styles);
 
   container.innerHTML = '';
 
@@ -313,6 +316,41 @@ function selectMontageStyle(styleId, cardEl) {
     c.classList.toggle('active', c === cardEl);
   });
 }
+
+function populateStyleSelect(sel, styles) {
+  if (!sel) return;
+  const current = sel.value;
+  sel.innerHTML = '';
+  const none = document.createElement('option');
+  none.value = '';
+  none.textContent = 'Aucun (réglages manuels)';
+  sel.appendChild(none);
+  styles.forEach((s) => {
+    const opt = document.createElement('option');
+    opt.value = s.id;
+    opt.textContent = s.nom;
+    sel.appendChild(opt);
+  });
+  if ([...sel.options].some((o) => o.value === current)) sel.value = current;
+}
+
+$('vdc-style-apply')?.addEventListener('click', async () => {
+  if (!state.selectedSlug) return;
+  const styleId = $('vdc-style').value || null;
+  const msg = $('vdc-style-msg');
+  msg.textContent = 'Application du style…';
+  try {
+    await api(`/api/desktop/projects/${state.selectedSlug}/style`, {
+      method: 'POST',
+      body: JSON.stringify({ style_id: styleId }),
+    });
+    const nom = styleId ? (state.styles.find((s) => s.id === styleId)?.nom || styleId) : 'Aucun';
+    msg.textContent = `Style « ${nom} » appliqué. Relance le rendu pour voir le résultat.`;
+    await loadProjects();
+  } catch (err) {
+    msg.textContent = err.message;
+  }
+});
 
 // ─── MONTAGE VIDEO ──────────────────────────────────────────────────────────
 async function addVideoPaths(paths) {
@@ -515,6 +553,10 @@ async function loadProjectDetail(slug) {
   $('vdc-look').value = detail.config?.look || 'cinema';
   $('vdc-palette').value = detail.config?.palette || 'orange';
   $('vdc-gap').value = detail.config?.gap ?? 0.3;
+  if ($('vdc-style')) {
+    $('vdc-style').value = detail.style_id || '';
+    $('vdc-style-msg').textContent = '';
+  }
   $('vdc-exclude').value = JSON.stringify(detail.config?.exclude || []);
   $('vdc-fix').value = JSON.stringify(detail.config?.fix || {}, null, 2);
 

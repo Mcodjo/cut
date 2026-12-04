@@ -291,6 +291,22 @@ def api_get_style(style_id: str):
         raise HTTPException(422, str(e)) from e
 
 
+class ChangeStylePayload(BaseModel):
+    style_id: str | None = Field(None, pattern=r"^[A-Za-z0-9_-]{1,64}$")
+
+
+@app.post("/api/desktop/projects/{slug}/style")
+def api_changer_style(slug: str, payload: ChangeStylePayload):
+    try:
+        return workspace.changer_style(slug, payload.style_id)
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e)) from e
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    except Exception as e:
+        raise HTTPException(400, str(e)) from e
+
+
 @app.get("/api/desktop/assets")
 def api_assets():
     return workspace.list_assets()

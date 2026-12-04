@@ -177,6 +177,7 @@ def _project_status(proj_dir: Path) -> dict[str, Any]:
                 "sfx_level": "sobre", "format": "9:16", "look": "motion", "palette": "nb", "takes": data.get("takes", []),
                 "assets_photos": [], "voiceover_audio": None, "music_file": None, "script": data.get("script", ""),
                 "has_scenes": False, "preview_ready": False, "active_job": active_job,
+                "style_id": data.get("style_id", ""),
                 "updated_at": max(proj_file.stat().st_mtime, cm.stat().st_mtime if cm.exists() else 0)}
         base.update(motion.statut(proj_dir, data))
         return base
@@ -286,6 +287,34 @@ def get_style(style_id: str) -> dict:
     """Retourne un style de montage validé par son identifiant."""
     from . import styles as _styles
     return _styles.lire(style_id)
+
+
+def changer_style(slug: str, style_id: str | None) -> dict[str, Any]:
+    """Applique un nouveau style sur un projet existant sans toucher à la transcription.
+
+    - style_id fourni : re-applique appliquer_sur_projet sur le projet moteur.
+    - style_id=None   : supprime le label de style sans modifier les paramètres moteur.
+    """
+    from . import styles as _styles
+
+    pdir = _project_dir(slug)
+    proj_file = pdir / "projet.json"
+    if not proj_file.exists():
+        raise FileNotFoundError(f"Projet introuvable : {slug}")
+
+    fiche = json.loads(proj_file.read_text(encoding="utf-8"))
+    if fiche.get("style_mode") != motion.MODE:
+        raise ValueError("Le changement de style n'est disponible que pour les projets Motion.")
+
+    if style_id:
+        cfg = motion.lire(slug)
+        _styles.appliquer_sur_projet(cfg, style_id)
+        motion.chemin_moteur(slug).write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    fiche["style_id"] = style_id or ""
+    proj_file.write_text(json.dumps(fiche, ensure_ascii=False, indent=2), encoding="utf-8")
+    emit_event("project_updated", {"slug": slug})
+    return get_project(slug)
 
 
 def create_video_project(

@@ -316,6 +316,67 @@ class StylesMontageTests(unittest.TestCase):
         styles.appliquer_sur_projet(projet, "cinematique")
         self.assertEqual(projet["face"]["etalonnage"], "marque")
 
+    def test_changer_style_met_a_jour_projet_moteur(self):
+        """changer_style() re-applique le style sur le projet moteur sans toucher aux fichiers de travail."""
+        import copy
+        import tempfile
+        from pathlib import Path
+        from motivy_local import motion, styles, workspace
+
+        with tempfile.TemporaryDirectory() as tmp:
+            pdir = Path(tmp) / "test-changestyle"
+            pdir.mkdir()
+            (pdir / "work").mkdir()
+            (pdir / "rendus").mkdir()
+
+            # Projet moteur minimal (imite _modele.json)
+            modele = json.loads((workspace.ROOT_DIR / "publisher" / "videos" / "projets" / "_modele.json").read_text(encoding="utf-8"))
+            cfg = copy.deepcopy(modele)
+            cfg["face"]["source"] = str(pdir / "rush.mp4").replace("\\", "/")
+            cfg["travail"] = str(pdir / "work").replace("\\", "/")
+            cfg["sortie"] = str(pdir / "rendus" / "test-changestyle.mp4").replace("\\", "/")
+            cfg["script"] = "Test changement de style."
+
+            moteur_path = workspace.ROOT_DIR / "publisher" / "videos" / "projets" / "test-changestyle.json"
+            moteur_path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+
+            fiche = {"name": "test-changestyle", "title": "Test", "style_mode": "motion",
+                     "format": "9:16", "profil": "", "takes": [], "script": "", "style_id": "",
+                     "projet_moteur": str(moteur_path)}
+            (pdir / "projet.json").write_text(json.dumps(fiche, ensure_ascii=False), encoding="utf-8")
+
+            old_videos_dir = workspace.VIDEOS_DIR
+            workspace.VIDEOS_DIR = Path(tmp)
+            try:
+                workspace.changer_style("test-changestyle", "podcast")
+                cfg2 = json.loads(moteur_path.read_text(encoding="utf-8"))
+                self.assertFalse(cfg2["face"].get("couper_euh", True), "podcast doit désactiver couper_euh")
+                fiche2 = json.loads((pdir / "projet.json").read_text(encoding="utf-8"))
+                self.assertEqual(fiche2["style_id"], "podcast")
+
+                # Passage à Aucun : style_id effacé, moteur inchangé
+                workspace.changer_style("test-changestyle", None)
+                fiche3 = json.loads((pdir / "projet.json").read_text(encoding="utf-8"))
+                self.assertEqual(fiche3["style_id"], "")
+                cfg3 = json.loads(moteur_path.read_text(encoding="utf-8"))
+                self.assertFalse(cfg3["face"].get("couper_euh", True), "les params moteur restent apres passage a Aucun")
+            finally:
+                workspace.VIDEOS_DIR = old_videos_dir
+                moteur_path.unlink(missing_ok=True)
+
+    def test_api_changer_style_retourne_200(self):
+        """POST /api/desktop/projects/{slug}/style sur un projet inexistant retourne 404."""
+        client = TestClient(server.app, headers={"X-Motivy-Token": server.API_TOKEN})
+        res = client.post("/api/desktop/projects/projet-inexistant/style",
+                          json={"style_id": "classique"})
+        self.assertEqual(res.status_code, 404)
+
+    def test_api_changer_style_id_invalide_retourne_422(self):
+        client = TestClient(server.app, headers={"X-Motivy-Token": server.API_TOKEN})
+        res = client.post("/api/desktop/projects/mon-projet/style",
+                          json={"style_id": "../traversee"})
+        self.assertEqual(res.status_code, 422)
+
 
 class ProtectionsTests(unittest.TestCase):
     def test_webhook_discord_refuse_une_autre_adresse(self):
