@@ -1,0 +1,30 @@
+{
+  "id": "tutoriel",
+  "nom": "Tutoriel",
+  "description": "Rythme pédagogique, sous-titres lisibles, zooms modérés. Structure claire pour guider étape par étape.",
+  "usage": "Tutoriels, formations, démonstrations produit",
+  "rythme": {
+    "seuil_db": "auto",
+    "pause_min": 0.28,
+    "garde": [0.14, 0.28],
+    "vitesse": 1.0,
+    "couper_euh": true
+  },
+  "cadrage": {
+    "zoom": [1.08, 1.18],
+    "flou_fond": "auto"
+  },
+  "sous_titres": {
+    "placement": "deux_cotes",
+    "mots_par_ligne": 6,
+    "animation": "mot_par_mot"
+  },
+  "son": {
+    "sfx_level": "equilibre",
+    "bruit_fond": true,
+    "musique": false
+  },
+  "image": {
+    "etalonnage": "doux"
+  }
+}

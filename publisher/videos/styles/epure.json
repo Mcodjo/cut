@@ -1,0 +1,30 @@
+{
+  "id": "epure",
+  "nom": "Epure",
+  "description": "Minimaliste : aucun zoom, aucun effet sonore, sous-titres discrets. Le contenu parle de lui-même.",
+  "usage": "Formation, contenu institutionnel, interview sobre",
+  "rythme": {
+    "seuil_db": "auto",
+    "pause_min": 0.25,
+    "garde": [0.14, 0.26],
+    "vitesse": 1.0,
+    "couper_euh": true
+  },
+  "cadrage": {
+    "zoom": [1.0, 1.0],
+    "flou_fond": 0
+  },
+  "sous_titres": {
+    "placement": "cou",
+    "mots_par_ligne": 8,
+    "animation": "ligne"
+  },
+  "son": {
+    "sfx_level": "sobre",
+    "bruit_fond": true,
+    "musique": false
+  },
+  "image": {
+    "etalonnage": "aucun"
+  }
+}

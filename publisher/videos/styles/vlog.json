@@ -1,0 +1,30 @@
+{
+  "id": "vlog",
+  "nom": "Vlog",
+  "description": "Spontane et energique, transitions legeres, musique de fond. Donne une impression de naturel et de proximite.",
+  "usage": "Vlog, lifestyle, coulisses, quotidien",
+  "rythme": {
+    "seuil_db": "auto",
+    "pause_min": 0.18,
+    "garde": [0.10, 0.20],
+    "vitesse": 1.0,
+    "couper_euh": true
+  },
+  "cadrage": {
+    "zoom": [1.1, 1.22],
+    "flou_fond": "auto"
+  },
+  "sous_titres": {
+    "placement": "cou",
+    "mots_par_ligne": 5,
+    "animation": "mot_par_mot"
+  },
+  "son": {
+    "sfx_level": "equilibre",
+    "bruit_fond": true,
+    "musique": true
+  },
+  "image": {
+    "etalonnage": "doux"
+  }
+}

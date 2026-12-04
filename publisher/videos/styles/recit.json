@@ -1,0 +1,30 @@
+{
+  "id": "recit",
+  "nom": "Recit",
+  "description": "Rythme posé, coupes douces, peu de zooms. Laisse la parole respirer pour un storytelling naturel.",
+  "usage": "Storytelling, partage d'expérience, narration longue",
+  "rythme": {
+    "seuil_db": "auto",
+    "pause_min": 0.35,
+    "garde": [0.18, 0.32],
+    "vitesse": 1.0,
+    "couper_euh": true
+  },
+  "cadrage": {
+    "zoom": [1.0, 1.1],
+    "flou_fond": "auto"
+  },
+  "sous_titres": {
+    "placement": "cote",
+    "mots_par_ligne": 7,
+    "animation": "ligne"
+  },
+  "son": {
+    "sfx_level": "sobre",
+    "bruit_fond": true,
+    "musique": true
+  },
+  "image": {
+    "etalonnage": "doux"
+  }
+}

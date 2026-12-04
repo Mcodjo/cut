@@ -1,0 +1,30 @@
+{
+  "id": "promo",
+  "nom": "Promo produit",
+  "description": "Accroche forte, rythme soutenu, effets sonores marqués. Conçu pour capter l'attention et pousser à l'action.",
+  "usage": "Promotion, lancement produit, publicite, offre commerciale",
+  "rythme": {
+    "seuil_db": "auto",
+    "pause_min": 0.1,
+    "garde": [0.06, 0.12],
+    "vitesse": 1.0,
+    "couper_euh": true
+  },
+  "cadrage": {
+    "zoom": [1.14, 1.26],
+    "flou_fond": "auto"
+  },
+  "sous_titres": {
+    "placement": "cou",
+    "mots_par_ligne": 4,
+    "animation": "mot_par_mot"
+  },
+  "son": {
+    "sfx_level": "dynamique",
+    "bruit_fond": true,
+    "musique": false
+  },
+  "image": {
+    "etalonnage": "marque"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "cinematique",
+  "nom": "Cinematique",
+  "description": "Etalonnage marque, coupes espacees, sous-titres discrets en bas. Rendu visuel fort, ambiance de film.",
+  "usage": "Court-metrage, contenu premium, marque haut de gamme",
+  "rythme": {
+    "seuil_db": "auto",
+    "pause_min": 0.32,
+    "garde": [0.16, 0.30],
+    "vitesse": 1.0,
+    "couper_euh": true
+  },
+  "cadrage": {
+    "zoom": [1.06, 1.16],
+    "flou_fond": 0
+  },
+  "sous_titres": {
+    "placement": "cote",
+    "mots_par_ligne": 8,
+    "animation": "aucune"
+  },
+  "son": {
+    "sfx_level": "sobre",
+    "bruit_fond": true,
+    "musique": true
+  },
+  "image": {
+    "etalonnage": "marque"
+  }
+}

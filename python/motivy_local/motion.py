@@ -32,7 +32,8 @@ def chemin_moteur(slug: str) -> Path:
 
 
 def creer(pdir: Path, slug: str, titre: str, videos: list[Path], script: str,
-          plage: list[float] | None = None, profil: str = "") -> dict[str, Any]:
+          plage: list[float] | None = None, profil: str = "",
+          style_id: str | None = None) -> dict[str, Any]:
     """plage = [début, fin] en secondes : une prise qui contient plusieurs vidéos (une par projet)."""
     if not videos:
         raise ValueError("Le mode Motion demande une vidéo face caméra.")
@@ -61,10 +62,14 @@ def creer(pdir: Path, slug: str, titre: str, videos: list[Path], script: str,
         if p.get("fin"):
             p["mots"] = ["À vous", "la", "parole."]
             p["acc"] = 2
+    if style_id:
+        from . import styles as _styles
+        _styles.appliquer_sur_projet(c, style_id)
     chemin_moteur(slug).write_text(json.dumps(c, ensure_ascii=False, indent=2), encoding="utf-8")
     fiche = {"name": slug, "title": titre, "style_mode": MODE, "format": "9:16", "profil": profil or _cfg.valeur("profil"),
              "takes": [{"id": str(i + 1), "file": str(v)} for i, v in enumerate(videos)],
-             "script": script, "projet_moteur": str(chemin_moteur(slug))}
+             "script": script, "projet_moteur": str(chemin_moteur(slug)),
+             "style_id": style_id or ""}
     (pdir / "projet.json").write_text(json.dumps(fiche, ensure_ascii=False, indent=2), encoding="utf-8")
     return fiche
 

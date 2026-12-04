@@ -191,6 +191,73 @@ class MotivyLocalTests(unittest.TestCase):
                 ge.OUTPUTS_DIR = orig_ge_outputs
 
 
+class StylesMontageTests(unittest.TestCase):
+    def test_lister_retourne_les_9_styles(self):
+        from motivy_local import styles
+        liste = styles.lister()
+        ids = [s["id"] for s in liste]
+        for attendu in ("classique", "dynamique", "recit", "epure", "tutoriel", "podcast", "promo", "vlog", "cinematique"):
+            self.assertIn(attendu, ids, f"Style manquant : {attendu}")
+
+    def test_lire_style_valide(self):
+        from motivy_local import styles
+        s = styles.lire("classique")
+        self.assertEqual(s["id"], "classique")
+        self.assertIn("rythme", s)
+        self.assertIn("cadrage", s)
+        self.assertIn("sous_titres", s)
+        self.assertIn("son", s)
+        self.assertIn("image", s)
+
+    def test_style_invalide_refuse_avec_message_clair(self):
+        from motivy_local import styles
+        cas_invalides = [
+            ({}, "Champ obligatoire manquant"),
+            ({"id": "x", "nom": "X", "description": "d", "cadrage": {"zoom": [1.5, 1.0]}}, "zoom[0]"),
+            ({"id": "x", "nom": "X", "description": "d", "rythme": {"pause_min": 99}}, "pause_min"),
+            ({"id": "x", "nom": "X", "description": "d", "sous_titres": {"placement": "milieu"}}, "placement"),
+            ({"id": "x", "nom": "X", "description": "d", "son": {"sfx_level": "maximal"}}, "sfx_level"),
+            ({"id": "x", "nom": "X", "description": "d", "image": {"etalonnage": "sepia"}}, "etalonnage"),
+        ]
+        for d, fragment in cas_invalides:
+            with self.assertRaises(ValueError) as ctx:
+                styles.valider(d)
+            self.assertIn(fragment, str(ctx.exception), f"Message attendu contenant '{fragment}' pour {d}")
+
+    def test_style_introuvable_leve_filenotfounderror(self):
+        from motivy_local import styles
+        with self.assertRaises(FileNotFoundError):
+            styles.lire("inexistant")
+
+    def test_appliquer_style_sur_projet_injecte_les_parametres(self):
+        from motivy_local import styles
+        projet = {"face": {"seuil_db": "auto", "garde": [0.12, 0.24], "vitesse": 1.0}}
+        styles.appliquer_sur_projet(projet, "dynamique")
+        self.assertEqual(projet["style_id"], "dynamique")
+        self.assertEqual(projet["face"]["garde"], [0.06, 0.14])
+        self.assertEqual(projet["face"]["pause_min"], 0.12)
+        self.assertEqual(projet["sfx_level"], "dynamique")
+
+    def test_api_liste_styles(self):
+        client = TestClient(server.app, headers={"X-Motivy-Token": server.API_TOKEN})
+        res = client.get("/api/desktop/styles")
+        self.assertEqual(res.status_code, 200)
+        ids = [s["id"] for s in res.json()["styles"]]
+        self.assertIn("classique", ids)
+        self.assertIn("dynamique", ids)
+
+    def test_api_get_style_connu(self):
+        client = TestClient(server.app, headers={"X-Motivy-Token": server.API_TOKEN})
+        res = client.get("/api/desktop/styles/epure")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["id"], "epure")
+
+    def test_api_get_style_inconnu_retourne_404(self):
+        client = TestClient(server.app, headers={"X-Motivy-Token": server.API_TOKEN})
+        res = client.get("/api/desktop/styles/inexistant")
+        self.assertEqual(res.status_code, 404)
+
+
 class ProtectionsTests(unittest.TestCase):
     def test_webhook_discord_refuse_une_autre_adresse(self):
         from motivy_local import config

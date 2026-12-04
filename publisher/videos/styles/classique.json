@@ -1,0 +1,30 @@
+{
+  "id": "classique",
+  "nom": "Motivy classique",
+  "description": "Réglages par défaut du moteur. Reproduit le comportement actuel à l'identique. Référence pour tous les autres styles.",
+  "usage": "Face caméra, tous sujets, point de départ universel",
+  "rythme": {
+    "seuil_db": "auto",
+    "pause_min": 0.2,
+    "garde": [0.12, 0.24],
+    "vitesse": 1.0,
+    "couper_euh": true
+  },
+  "cadrage": {
+    "zoom": [1.12, 1.26],
+    "flou_fond": "auto"
+  },
+  "sous_titres": {
+    "placement": "cou",
+    "mots_par_ligne": 6,
+    "animation": "mot_par_mot"
+  },
+  "son": {
+    "sfx_level": "sobre",
+    "bruit_fond": true,
+    "musique": false
+  },
+  "image": {
+    "etalonnage": "doux"
+  }
+}

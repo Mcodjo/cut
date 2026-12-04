@@ -57,6 +57,7 @@ class CreateProjectPayload(BaseModel):
     photo_paths: list[str] | None = None
     voiceover_path: str | None = None
     music_path: str | None = None
+    style_id: str | None = None  # identifiant d'un style de montage (publisher/videos/styles/)
 
 
 class DownloadSfxPayload(BaseModel):
@@ -275,6 +276,21 @@ def api_events(since: int = 0):
     return StreamingResponse(_stream(), media_type="text/event-stream")
 
 
+@app.get("/api/desktop/styles")
+def api_list_styles():
+    return {"styles": workspace.list_styles()}
+
+
+@app.get("/api/desktop/styles/{style_id}")
+def api_get_style(style_id: str):
+    try:
+        return workspace.get_style(style_id)
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e)) from e
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+
+
 @app.get("/api/desktop/assets")
 def api_assets():
     return workspace.list_assets()
@@ -307,6 +323,7 @@ def api_create_project(payload: CreateProjectPayload):
             photo_paths=payload.photo_paths,
             voiceover_path=payload.voiceover_path,
             music_path=payload.music_path,
+            style_id=payload.style_id,
         )
     except Exception as e:
         raise HTTPException(400, str(e)) from e

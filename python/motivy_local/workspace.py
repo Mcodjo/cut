@@ -276,6 +276,18 @@ def get_project(slug: str) -> dict[str, Any]:
     return status
 
 
+def list_styles() -> list[dict]:
+    """Retourne la liste des styles de montage disponibles."""
+    from . import styles as _styles
+    return _styles.lister()
+
+
+def get_style(style_id: str) -> dict:
+    """Retourne un style de montage validé par son identifiant."""
+    from . import styles as _styles
+    return _styles.lire(style_id)
+
+
 def create_video_project(
     name: str,
     video_paths: list[str] | None = None,
@@ -290,6 +302,7 @@ def create_video_project(
     voiceover_path: str | None = None,
     music_path: str | None = None,
     plage: list[float] | None = None,
+    style_id: str | None = None,
 ) -> dict[str, Any]:
     if style_mode == "motion_roger":  # ancien nom
         style_mode = motion.MODE
@@ -341,7 +354,7 @@ def create_video_project(
     (pdir / "rendus").mkdir(exist_ok=True)
 
     if style_mode == motion.MODE:
-        motion.creer(pdir, base_slug, name, resolved_paths, script, plage)
+        motion.creer(pdir, base_slug, name, resolved_paths, script, plage, style_id=style_id)
         emit_event("project_updated", {"slug": base_slug})
         return get_project(base_slug)
 
