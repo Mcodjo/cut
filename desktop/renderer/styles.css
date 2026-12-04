@@ -576,6 +576,89 @@ body {
   border-bottom: none;
 }
 
+/* ─── SÉLECTEUR STYLE DE MONTAGE ─────────────────────────────────────────── */
+.montage-style-scroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.montage-style-card {
+  flex: 0 0 110px;
+  border: 1.5px solid var(--line);
+  background: var(--paper);
+  border-radius: 14px;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
+  font-family: var(--font-apple);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.montage-style-card:hover {
+  border-color: var(--coral);
+}
+
+.montage-style-card.active {
+  border: 2px solid var(--coral);
+  box-shadow: 0 0 0 3px var(--coral-soft);
+}
+
+.montage-style-card .ms-img {
+  width: 100%;
+  height: 100px;
+  object-fit: cover;
+  display: block;
+  background: var(--paper-2);
+}
+
+.montage-style-card .ms-none-icon {
+  width: 100%;
+  height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper-2);
+  color: var(--muted);
+  font-size: 22px;
+}
+
+.montage-style-card .ms-info {
+  padding: 7px 9px 8px;
+}
+
+.montage-style-card .ms-nom {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.3;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.montage-style-card.active .ms-nom {
+  color: var(--coral-deep);
+}
+
+.montage-style-card .ms-desc {
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.3;
+  margin-top: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 /* ─── STYLE SELECTOR & CARTES ────────────────────────────────────────────── */
 .style-cards {
   display: grid;

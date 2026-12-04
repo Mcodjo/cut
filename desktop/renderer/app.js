@@ -3,6 +3,7 @@ const API = desktop?.apiBase || 'http://127.0.0.1:8765';
 
 const state = {
   styleMode: 'motion',
+  montageStyleId: null,
   files: [],
   fileInfos: [],
   photoPaths: [],
@@ -259,6 +260,60 @@ $('v-pick-music').addEventListener('click', async () => {
   }
 });
 
+// ─── STYLES DE MONTAGE ──────────────────────────────────────────────────────
+async function loadMontageStyles() {
+  const container = $('v-montage-styles');
+  if (!container) return;
+  let styles = [];
+  try {
+    const data = await api('/api/desktop/styles');
+    styles = data.styles || [];
+  } catch {
+    return;
+  }
+
+  container.innerHTML = '';
+
+  // Carte « Aucun style »
+  const aucune = document.createElement('button');
+  aucune.type = 'button';
+  aucune.className = 'montage-style-card' + (state.montageStyleId === null ? ' active' : '');
+  aucune.dataset.styleId = '';
+  aucune.innerHTML = `
+    <div class="ms-none-icon">—</div>
+    <div class="ms-info">
+      <span class="ms-nom">Aucun</span>
+      <span class="ms-desc">Réglages manuels</span>
+    </div>`;
+  aucune.addEventListener('click', () => selectMontageStyle(null, aucune));
+  container.appendChild(aucune);
+
+  styles.forEach((s) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'montage-style-card' + (state.montageStyleId === s.id ? ' active' : '');
+    card.dataset.styleId = s.id;
+    const imgHtml = s.apercu
+      ? `<img class="ms-img" src="${escHtml(fileUrl(s.apercu))}" alt="${escHtml(s.nom)}" loading="lazy" />`
+      : `<div class="ms-none-icon">▶</div>`;
+    card.innerHTML = `
+      ${imgHtml}
+      <div class="ms-info">
+        <span class="ms-nom">${escHtml(s.nom)}</span>
+        <span class="ms-desc">${escHtml(s.description)}</span>
+      </div>`;
+    card.addEventListener('click', () => selectMontageStyle(s.id, card));
+    container.appendChild(card);
+  });
+}
+
+function selectMontageStyle(styleId, cardEl) {
+  state.montageStyleId = styleId || null;
+  document.querySelectorAll('#v-montage-styles .montage-style-card').forEach((c) => {
+    c.classList.toggle('active', c === cardEl);
+  });
+}
+
 // ─── MONTAGE VIDEO ──────────────────────────────────────────────────────────
 async function addVideoPaths(paths) {
   for (const p of paths) {
@@ -354,6 +409,7 @@ async function createProject(runPrep) {
         photo_paths: state.styleMode === 'vlog' ? state.photoPaths : null,
         voiceover_path: state.styleMode === 'vlog' ? state.voiceoverPath : null,
         music_path: state.styleMode === 'vlog' ? state.musicPath : null,
+        style_id: state.montageStyleId || null,
       }),
     });
     state.selectedSlug = proj.slug;
@@ -362,6 +418,10 @@ async function createProject(runPrep) {
     state.photoPaths = [];
     state.voiceoverPath = null;
     state.musicPath = null;
+    state.montageStyleId = null;
+    document.querySelectorAll('#v-montage-styles .montage-style-card').forEach((c, i) => {
+      c.classList.toggle('active', i === 0);
+    });
     $('v-photos-list').innerHTML = '';
     $('v-photos-count').textContent = '0 photo';
     $('v-vo-name').textContent = 'Aucune';
@@ -984,7 +1044,7 @@ async function boot() {
     pill.classList.add('ok');
     pill.querySelector('span:last-child').textContent = 'Moteur & MCP prêts';
 
-    await Promise.all([loadProjects(), loadHistory()]);
+    await Promise.all([loadProjects(), loadHistory(), loadMontageStyles()]);
     connectEvents();
     ouvrirAccueil(false).catch(() => {});
     afficherPremiersPas();
