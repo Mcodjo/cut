@@ -263,6 +263,59 @@ class StylesMontageTests(unittest.TestCase):
         res = client.get("/api/desktop/styles/inexistant")
         self.assertEqual(res.status_code, 404)
 
+    def test_tous_les_styles_ont_une_image_apercu(self):
+        from motivy_local import styles
+        from pathlib import Path
+        for s in styles.lister():
+            self.assertIsNotNone(s["apercu"], f"Pas d'apercu pour {s['id']}")
+            self.assertTrue(Path(s["apercu"]).exists(), f"Image absente : {s['apercu']}")
+
+    def test_grade_doux_retourne_grade_par_defaut(self):
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "publisher" / "videos"))
+        import face_edit as fe
+        self.assertEqual(fe.grade({}), fe.GRADE)
+        self.assertEqual(fe.grade({"etalonnage": "doux"}), fe.GRADE)
+
+    def test_grade_aucun_retourne_chaine_vide(self):
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "publisher" / "videos"))
+        import face_edit as fe
+        self.assertEqual(fe.grade({"etalonnage": "aucun"}), "")
+
+    def test_grade_nb_contient_hue(self):
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "publisher" / "videos"))
+        import face_edit as fe
+        self.assertIn("hue=s=0", fe.grade({"etalonnage": "nb"}))
+
+    def test_appliquer_style_podcast_desactive_couper_euh(self):
+        from motivy_local import styles
+        projet = {"face": {}}
+        styles.appliquer_sur_projet(projet, "podcast")
+        self.assertFalse(projet["face"].get("couper_euh", True))
+
+    def test_appliquer_style_dynamique_active_couper_euh(self):
+        from motivy_local import styles
+        projet = {"face": {}}
+        styles.appliquer_sur_projet(projet, "dynamique")
+        self.assertTrue(projet["face"]["couper_euh"])
+
+    def test_appliquer_style_epure_etalonnage_aucun(self):
+        from motivy_local import styles
+        projet = {"face": {}}
+        styles.appliquer_sur_projet(projet, "epure")
+        self.assertEqual(projet["face"]["etalonnage"], "aucun")
+
+    def test_appliquer_style_cinematique_etalonnage_marque(self):
+        from motivy_local import styles
+        projet = {"face": {}}
+        styles.appliquer_sur_projet(projet, "cinematique")
+        self.assertEqual(projet["face"]["etalonnage"], "marque")
+
 
 class ProtectionsTests(unittest.TestCase):
     def test_webhook_discord_refuse_une_autre_adresse(self):

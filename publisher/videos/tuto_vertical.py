@@ -122,7 +122,9 @@ def face_clip(cfg, work, k, rng):
     proxy = work / 'proxy.mp4'
     if not proxy.exists():
         flip = 'hflip,' if c.get('miroir') else ''
-        run(['ffmpeg', '-v', 'error', '-y', '-i', c['source'], '-vf', f'{flip}scale={W}:{H}:flags=lanczos,fps={FPS},{fe.GRADE}',
+        g = fe.grade(c)
+        vf_proxy = f'{flip}scale={W}:{H}:flags=lanczos,fps={FPS},{g}' if g else f'{flip}scale={W}:{H}:flags=lanczos,fps={FPS}'
+        run(['ffmpeg', '-v', 'error', '-y', '-i', c['source'], '-vf', vf_proxy,
              '-an', '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-g', '15', str(proxy)])
     fx, fy = c['visage']
     z0, z1 = c.get('zoom', [1.12, 1.26])

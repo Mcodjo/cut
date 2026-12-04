@@ -181,5 +181,12 @@ def appliquer_sur_projet(projet: dict, style_id: str) -> dict:
     if "sfx_level" in son:
         projet["sfx_level"] = son["sfx_level"]
 
+    # Paramètres lus par le moteur depuis la config face (tuto_vertical + face_edit)
+    img = s.get("image", {})
+    if "etalonnage" in img:
+        face["etalonnage"] = img["etalonnage"]
+    if "couper_euh" in r:
+        face["couper_euh"] = r["couper_euh"]
+
     projet["style_id"] = style_id
     return projet

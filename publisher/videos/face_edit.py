@@ -25,7 +25,20 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent
 FONTS = (ROOT / 'assets' / 'fonts').as_uri()
 W, H, FPS = 1920, 1080, 30
+# Filtre couleur par défaut (style "doux") — conservé comme constante pour la compatibilité
 GRADE = "curves=all='0/0 0.18/0.15 0.5/0.5 0.82/0.85 1/1',eq=saturation=1.1,colorbalance=rm=0.015:bm=-0.015,vignette=PI/6"
+
+_GRADES = {
+    "doux":    GRADE,
+    "marque":  "curves=all='0/0 0.12/0.08 0.5/0.5 0.88/0.92 1/1',eq=saturation=1.3,colorbalance=rm=0.03:gm=-0.01:bm=-0.02,vignette=PI/5",
+    "nb":      "hue=s=0,curves=all='0/0 0.18/0.15 0.5/0.5 0.82/0.85 1/1',vignette=PI/6",
+    "aucun":   "",
+}
+
+
+def grade(cfg: dict) -> str:
+    """Retourne le filtre FFmpeg d'étalonnage selon cfg['etalonnage'] (défaut : 'doux')."""
+    return _GRADES.get(cfg.get("etalonnage", "doux"), GRADE)
 
 
 def run(args):
@@ -152,7 +165,9 @@ def base_video(cfg, work, segs):
     proxy = work / 'proxy.mp4'
     if not proxy.exists():
         flip = 'hflip,' if cfg.get('miroir') else ''  # caméra frontale : image inversée (texte à l'envers)
-        run(['ffmpeg', '-v', 'error', '-y', '-i', cfg['source'], '-vf', f'{flip}scale={W}:{H}:flags=lanczos,fps={FPS},{GRADE}',
+        g = grade(cfg)
+        vf_proxy = f'{flip}scale={W}:{H}:flags=lanczos,fps={FPS},{g}' if g else f'{flip}scale={W}:{H}:flags=lanczos,fps={FPS}'
+        run(['ffmpeg', '-v', 'error', '-y', '-i', cfg['source'], '-vf', vf_proxy,
              '-an', '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-g', '15', str(proxy)])
     fx, fy = cfg['visage']  # centre du visage, coordonnées 1920x1080
     zooms, z, parts = [], 1.0, []
@@ -183,11 +198,13 @@ def broll_clip(cfg, work, k, ev, dur):
     if out.exists():
         return out
     src = cfg['medias'][ev['media']]
+    g = grade(cfg)
+    fg_grade = f',{g}' if g else ''
     fc = (f"[0:v]fps={FPS},split[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},gblur=sigma=45,"
-          f"eq=brightness=-0.18:saturation=0.8[bg];[b]scale=-2:{H - 120}:flags=lanczos,{GRADE},pad=iw+10:ih+10:5:5:white[fg];"
+          f"eq=brightness=-0.18:saturation=0.8[bg];[b]scale=-2:{H - 120}:flags=lanczos{fg_grade},pad=iw+10:ih+10:5:5:white[fg];"
           f"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1[v]")
     if ev.get('plein'):
-        fc = f"[0:v]fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},{GRADE},setsar=1[v]"
+        fc = f"[0:v]fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}{fg_grade},setsar=1[v]"
     run(['ffmpeg', '-v', 'error', '-y', '-ss', str(ev.get('depuis', 0)), '-i', src, '-t', f'{dur:.3f}', '-filter_complex', fc,
          '-map', '[v]', '-an', '-c:v', 'libx264', '-crf', '16', '-preset', 'fast', str(out)])
     return out
@@ -201,7 +218,7 @@ def captions(cfg, words, mp):
         if not mp.inside((w['start'] + w['end']) / 2):
             continue
         t = w['word'].strip()
-        if re.fullmatch(r'(euh|hmm|bah)[,.]?', t, re.I):
+        if cfg.get('couper_euh', True) and re.fullmatch(r'(euh|hmm|bah)[,.]?', t, re.I):
             continue
         for a, b in fixes.items():
             if '@' in a:  # correction ciblée : « mot@temps_source »
