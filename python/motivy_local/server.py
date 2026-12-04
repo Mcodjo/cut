@@ -57,7 +57,7 @@ class CreateProjectPayload(BaseModel):
     photo_paths: list[str] | None = None
     voiceover_path: str | None = None
     music_path: str | None = None
-    style_id: str | None = None  # identifiant d'un style de montage (publisher/videos/styles/)
+    style_id: str | None = Field(None, pattern=r"^[A-Za-z0-9_-]{1,64}$")  # identifiant d'un style de montage
 
 
 class DownloadSfxPayload(BaseModel):

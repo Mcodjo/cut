@@ -229,6 +229,12 @@ class StylesMontageTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             styles.lire("inexistant")
 
+    def test_traversee_de_chemin_refusee(self):
+        from motivy_local import styles
+        for id_malveillant in ("../profils/roger/profil", "../../secrets", "a/b", "x" * 65, ""):
+            with self.assertRaises((ValueError, FileNotFoundError)):
+                styles.lire(id_malveillant)
+
     def test_appliquer_style_sur_projet_injecte_les_parametres(self):
         from motivy_local import styles
         projet = {"face": {"seuil_db": "auto", "garde": [0.12, 0.24], "vitesse": 1.0}}

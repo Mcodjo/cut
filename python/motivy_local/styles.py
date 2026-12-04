@@ -10,8 +10,12 @@ import json
 from pathlib import Path
 from typing import Any
 
+import re
+
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 STYLES_DIR = ROOT_DIR / "publisher" / "videos" / "styles"
+
+_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 # Contraintes de validation : (min, max) pour les nombres, ensemble pour les chaînes
 _PLACEMENTS = {"cou", "cote", "deux_cotes"}
@@ -137,8 +141,11 @@ def lister() -> list[dict[str, Any]]:
 
 def lire(style_id: str) -> dict[str, Any]:
     """Charge et valide un style par son identifiant. Lève ValueError si invalide, FileNotFoundError si absent."""
-    fichier = STYLES_DIR / f"{style_id}.json"
-    if not fichier.exists():
+    if not isinstance(style_id, str) or not _ID_RE.fullmatch(style_id):
+        raise ValueError(f"Identifiant de style invalide : {style_id!r} (alphanumérique, tirets, underscores, 1-64 car.)")
+    base = STYLES_DIR.resolve()
+    fichier = (base / f"{style_id}.json").resolve()
+    if fichier.parent != base or not fichier.is_file():
         raise FileNotFoundError(f"Style introuvable : {style_id!r}")
     return _lire_fichier(fichier)
 
