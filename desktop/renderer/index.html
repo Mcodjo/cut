@@ -641,6 +641,83 @@
                 <pre class="rules-pre" id="s-rules">Chargement…</pre>
               </div>
             </div>
+
+            <!-- CARTE STYLES PERSONNALISES -->
+            <div class="card" style="margin-top:16px">
+              <div class="card-head">
+                <div>
+                  <h2>Mes styles personnalisés</h2>
+                  <div class="muted">Crée, exporte ou supprime tes propres styles de montage</div>
+                </div>
+              </div>
+
+              <div id="s-styles-perso-liste" style="margin-bottom:12px"></div>
+
+              <details class="avance" id="s-style-form-wrap" open>
+                <summary>Créer / modifier un style</summary>
+                <div class="row-2" style="margin-top:10px">
+                  <div class="field">
+                    <label>Nom du style <span class="muted petit">(obligatoire)</span></label>
+                    <input id="ss-nom" type="text" placeholder="Ex : Mon tuto vif" maxlength="60" />
+                  </div>
+                  <div class="field">
+                    <label>Partir de</label>
+                    <select id="ss-base"></select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Description</label>
+                  <input id="ss-desc" type="text" placeholder="En une phrase, l'ambiance de ce style" maxlength="300" />
+                </div>
+                <div class="row-3">
+                  <div class="field">
+                    <label>Pause min (s)</label>
+                    <input id="ss-pause" type="number" step="0.05" min="0.05" max="3" value="0.2" />
+                  </div>
+                  <div class="field">
+                    <label>Zoom min · max</label>
+                    <div class="row" style="gap:6px">
+                      <input id="ss-zoom-min" type="number" step="0.01" min="1" max="1.5" value="1.12" style="width:70px" />
+                      <input id="ss-zoom-max" type="number" step="0.01" min="1" max="2" value="1.26" style="width:70px" />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>Étalonnage</label>
+                    <select id="ss-etalonnage">
+                      <option value="doux">doux</option>
+                      <option value="marque">marqué</option>
+                      <option value="nb">noir &amp; blanc</option>
+                      <option value="aucun">aucun</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="row-3">
+                  <div class="field">
+                    <label>Effets sonores</label>
+                    <select id="ss-sfx">
+                      <option value="sobre">sobre</option>
+                      <option value="equilibre">équilibré</option>
+                      <option value="dynamique">dynamique</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Sous-titres</label>
+                    <select id="ss-placement">
+                      <option value="cou">sous le menton</option>
+                      <option value="cote">à côté</option>
+                      <option value="deux_cotes">deux côtés</option>
+                    </select>
+                  </div>
+                  <div class="field" style="display:flex;align-items:flex-end;padding-bottom:4px">
+                    <label class="case"><input type="checkbox" id="ss-couper-euh" checked /> Couper euh/hmm</label>
+                  </div>
+                </div>
+                <div class="actions">
+                  <button type="button" class="btn primary" id="ss-save">Enregistrer le style</button>
+                  <span class="muted" id="ss-msg"></span>
+                </div>
+              </details>
+            </div>
           </section>
         </main>
       </div>

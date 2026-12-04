@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
@@ -279,6 +279,31 @@ def api_events(since: int = 0):
 @app.get("/api/desktop/styles")
 def api_list_styles():
     return {"styles": workspace.list_styles()}
+
+
+@app.post("/api/desktop/styles")
+def api_sauvegarder_style(payload: dict = Body(...)):
+    try:
+        return workspace.sauvegarder_style(payload)
+    except PermissionError as e:
+        raise HTTPException(403, str(e)) from e
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    except Exception as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@app.delete("/api/desktop/styles/{style_id}")
+def api_supprimer_style(style_id: str):
+    try:
+        workspace.supprimer_style(style_id)
+        return {"ok": True}
+    except PermissionError as e:
+        raise HTTPException(403, str(e)) from e
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e)) from e
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
 
 
 @app.get("/api/desktop/styles/{style_id}")

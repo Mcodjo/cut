@@ -377,6 +377,77 @@ class StylesMontageTests(unittest.TestCase):
                           json={"style_id": "../traversee"})
         self.assertEqual(res.status_code, 422)
 
+    def test_ecrire_style_perso_valide(self):
+        from motivy_local import styles
+        data = {
+            "nom": "Test unitaire rapide",
+            "description": "Style cree par le test, doit etre supprime apres.",
+            "base_style_id": "classique",
+            "rythme": {"pause_min": 0.15, "couper_euh": False},
+            "image": {"etalonnage": "nb"},
+        }
+        try:
+            s = styles.ecrire(data)
+            self.assertEqual(s["id"], "test_unitaire_rapide")
+            self.assertEqual(s["image"]["etalonnage"], "nb")
+            self.assertFalse(s["rythme"]["couper_euh"])
+            # verifie que le fichier existe
+            self.assertTrue((styles.STYLES_DIR / "test_unitaire_rapide.json").exists())
+            # verifie que lister() le retourne avec systeme=False
+            ids = {st["id"]: st for st in styles.lister()}
+            self.assertIn("test_unitaire_rapide", ids)
+            self.assertFalse(ids["test_unitaire_rapide"]["systeme"])
+        finally:
+            try:
+                styles.supprimer("test_unitaire_rapide")
+            except Exception:
+                pass
+
+    def test_ecrire_refuse_style_systeme(self):
+        from motivy_local import styles
+        with self.assertRaises(PermissionError):
+            styles.ecrire({"nom": "classique", "description": "tentative", "id": "classique"})
+
+    def test_supprimer_refuse_style_systeme(self):
+        from motivy_local import styles
+        with self.assertRaises(PermissionError):
+            styles.supprimer("dynamique")
+
+    def test_api_sauvegarder_et_supprimer_style(self):
+        client = TestClient(server.app, headers={"X-Motivy-Token": server.API_TOKEN})
+        payload = {
+            "nom": "Style API Test",
+            "description": "Cree via API pour le test.",
+            "base_style_id": "epure",
+            "rythme": {"pause_min": 0.3},
+            "image": {"etalonnage": "marque"},
+        }
+        try:
+            res = client.post("/api/desktop/styles", json=payload)
+            self.assertEqual(res.status_code, 200, res.text)
+            sid = res.json()["id"]
+            self.assertEqual(res.json()["image"]["etalonnage"], "marque")
+            # supprimer
+            del_res = client.delete(f"/api/desktop/styles/{sid}")
+            self.assertEqual(del_res.status_code, 200)
+        finally:
+            from motivy_local import styles
+            try:
+                styles.supprimer("style_api_test")
+            except Exception:
+                pass
+
+    def test_api_supprimer_style_systeme_retourne_403(self):
+        client = TestClient(server.app, headers={"X-Motivy-Token": server.API_TOKEN})
+        res = client.delete("/api/desktop/styles/classique")
+        self.assertEqual(res.status_code, 403)
+
+    def test_lister_expose_champ_systeme(self):
+        from motivy_local import styles
+        par_id = {s["id"]: s for s in styles.lister()}
+        self.assertTrue(par_id["classique"]["systeme"])
+        self.assertTrue(par_id["dynamique"]["systeme"])
+
 
 class ProtectionsTests(unittest.TestCase):
     def test_webhook_discord_refuse_une_autre_adresse(self):

@@ -17,6 +17,9 @@ STYLES_DIR = ROOT_DIR / "publisher" / "videos" / "styles"
 
 _ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
+# Styles livrés avec Motivy — protégés contre la modification et la suppression
+_SYSTEME = frozenset({"classique", "dynamique", "recit", "epure", "tutoriel", "podcast", "promo", "vlog", "cinematique"})
+
 # Contraintes de validation : (min, max) pour les nombres, ensemble pour les chaînes
 _PLACEMENTS = {"cou", "cote", "deux_cotes"}
 _SFX_LEVELS = {"sobre", "equilibre", "dynamique"}
@@ -126,13 +129,16 @@ def lister() -> list[dict[str, Any]]:
     for fichier in sorted(STYLES_DIR.glob("*.json")):
         try:
             d = json.loads(fichier.read_text(encoding="utf-8"))
+            sid = d.get("id", fichier.stem)
             apercu = STYLES_DIR / "aperçus" / f"{fichier.stem}.png"
             styles.append({
-                "id": d.get("id", fichier.stem),
+                "id": sid,
                 "nom": d.get("nom", fichier.stem),
                 "description": d.get("description", ""),
                 "usage": d.get("usage", ""),
                 "apercu": str(apercu) if apercu.exists() else None,
+                "systeme": sid in _SYSTEME,
+                "fichier": str(fichier),
             })
         except Exception:
             pass
@@ -190,3 +196,86 @@ def appliquer_sur_projet(projet: dict, style_id: str) -> dict:
 
     projet["style_id"] = style_id
     return projet
+
+
+def _slugifier(nom: str) -> str:
+    """Transforme un nom lisible en identifiant valide (ASCII, sans espace)."""
+    slug = re.sub(r"[^A-Za-z0-9]+", "_", nom.strip()).strip("_").lower()
+    return slug[:32] or "style_perso"
+
+
+def ecrire(data: dict[str, Any], *, forcer_id: str | None = None) -> dict[str, Any]:
+    """Crée ou écrase un style personnalisé. Refuse de toucher aux styles système.
+
+    data doit contenir au minimum « nom » et « description ». Les sections
+    manquantes prennent les valeurs du style « classique » comme référence.
+    """
+    # Merge sur base « classique » pour les champs absents
+    base_id = data.get("base_style_id") or "classique"
+    try:
+        base = lire(base_id) if base_id in _SYSTEME else {}
+    except Exception:
+        base = {}
+
+    import copy
+    merged = copy.deepcopy(base)
+    for section in ("rythme", "cadrage", "sous_titres", "son", "image"):
+        if section in data:
+            merged.setdefault(section, {}).update(data[section])
+    for top in ("nom", "description", "usage"):
+        if top in data:
+            merged[top] = data[top]
+
+    # Génération / validation de l'identifiant
+    if forcer_id:
+        style_id = forcer_id
+    else:
+        style_id = data.get("id") or _slugifier(merged.get("nom", ""))
+    if not _ID_RE.fullmatch(style_id):
+        raise ValueError(f"Identifiant généré invalide : {style_id!r}")
+    if style_id in _SYSTEME:
+        raise PermissionError(f"Le style « {style_id} » est un style système et ne peut pas être modifié.")
+
+    merged["id"] = style_id
+    merged.pop("base_style_id", None)
+
+    valider(merged)
+
+    STYLES_DIR.mkdir(parents=True, exist_ok=True)
+    chemin = (STYLES_DIR / f"{style_id}.json").resolve()
+    if chemin.parent != STYLES_DIR.resolve():
+        raise PermissionError("Chemin hors du répertoire des styles.")
+    chemin.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # Aperçu (optionnel — Pillow peut être absent)
+    try:
+        import sys as _sys
+        _generer = str(STYLES_DIR / "generer_apercus.py")
+        import importlib.util as _ilu
+        spec = _ilu.spec_from_file_location("_generer_apercus", _generer)
+        mod = _ilu.module_from_spec(spec)  # type: ignore[arg-type]
+        spec.loader.exec_module(mod)  # type: ignore[union-attr]
+        sortie = STYLES_DIR / "aperçus" / f"{style_id}.png"
+        mod.dessiner_apercu(merged, sortie)
+    except Exception:
+        pass
+
+    return lire(style_id)
+
+
+def supprimer(style_id: str) -> None:
+    """Supprime un style personnalisé. Lève PermissionError sur les styles système."""
+    if not isinstance(style_id, str) or not _ID_RE.fullmatch(style_id):
+        raise ValueError(f"Identifiant invalide : {style_id!r}")
+    if style_id in _SYSTEME:
+        raise PermissionError(f"Le style « {style_id} » est un style système et ne peut pas être supprimé.")
+    base = STYLES_DIR.resolve()
+    chemin = (base / f"{style_id}.json").resolve()
+    if chemin.parent != base:
+        raise PermissionError("Chemin hors du répertoire des styles.")
+    if not chemin.exists():
+        raise FileNotFoundError(f"Style introuvable : {style_id!r}")
+    chemin.unlink()
+    apercu = base / "aperçus" / f"{style_id}.png"
+    if apercu.exists():
+        apercu.unlink()

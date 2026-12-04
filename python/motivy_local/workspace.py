@@ -289,6 +289,18 @@ def get_style(style_id: str) -> dict:
     return _styles.lire(style_id)
 
 
+def sauvegarder_style(data: dict[str, Any]) -> dict[str, Any]:
+    """Crée ou met à jour un style personnalisé."""
+    from . import styles as _styles
+    return _styles.ecrire(data)
+
+
+def supprimer_style(style_id: str) -> None:
+    """Supprime un style personnalisé (interdit sur les styles système)."""
+    from . import styles as _styles
+    _styles.supprimer(style_id)
+
+
 def changer_style(slug: str, style_id: str | None) -> dict[str, Any]:
     """Applique un nouveau style sur un projet existant sans toucher à la transcription.
 

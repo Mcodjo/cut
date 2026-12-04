@@ -274,6 +274,8 @@ async function loadMontageStyles() {
   }
   state.styles = styles;
   populateStyleSelect($('vdc-style'), styles);
+  populateStyleSelect($('ss-base'), styles);
+  renderStylesPerso();
 
   container.innerHTML = '';
 
@@ -333,6 +335,115 @@ function populateStyleSelect(sel, styles) {
   });
   if ([...sel.options].some((o) => o.value === current)) sel.value = current;
 }
+
+// ─── STYLES PERSONNALISÉS (Réglages) ────────────────────────────────────────
+function renderStylesPerso() {
+  const box = $('s-styles-perso-liste');
+  if (!box) return;
+  const perso = state.styles.filter((s) => !s.systeme);
+  if (!perso.length) {
+    box.innerHTML = '<span class="muted">Aucun style personnalisé pour l\'instant.</span>';
+    return;
+  }
+  box.innerHTML = '';
+  perso.forEach((s) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.style.cssText = 'justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)';
+    row.innerHTML = `
+      <div>
+        <strong>${escHtml(s.nom)}</strong>
+        <span class="muted mono" style="margin-left:6px">${escHtml(s.id)}</span>
+      </div>`;
+    const actions = document.createElement('div');
+    actions.className = 'row';
+    actions.style.gap = '6px';
+
+    const btnExport = document.createElement('button');
+    btnExport.type = 'button';
+    btnExport.className = 'btn ghost';
+    btnExport.textContent = 'Exporter';
+    btnExport.onclick = () => s.fichier && desktop.showInFolder(s.fichier);
+
+    const btnEditer = document.createElement('button');
+    btnEditer.type = 'button';
+    btnEditer.className = 'btn secondary';
+    btnEditer.textContent = 'Modifier';
+    btnEditer.onclick = () => prefillStyleForm(s);
+
+    const btnDel = document.createElement('button');
+    btnDel.type = 'button';
+    btnDel.className = 'btn ghost danger-txt';
+    btnDel.textContent = 'Supprimer';
+    btnDel.onclick = () => supprimerStylePerso(s.id, s.nom);
+
+    actions.appendChild(btnExport);
+    actions.appendChild(btnEditer);
+    actions.appendChild(btnDel);
+    row.appendChild(actions);
+    box.appendChild(row);
+  });
+}
+
+function prefillStyleForm(s) {
+  if ($('ss-nom')) $('ss-nom').value = s.nom || '';
+  if ($('ss-desc')) $('ss-desc').value = s.description || '';
+  if ($('ss-base')) $('ss-base').value = s.id;
+  if ($('ss-msg')) $('ss-msg').textContent = '';
+  $('s-style-form-wrap')?.setAttribute('open', '');
+}
+
+async function supprimerStylePerso(styleId, nom) {
+  if (!confirm(`Supprimer le style « ${nom} » ? Cette action est irréversible.`)) return;
+  try {
+    await api(`/api/desktop/styles/${encodeURIComponent(styleId)}`, { method: 'DELETE' });
+    await rechargerStyles();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function rechargerStyles() {
+  try {
+    const data = await api('/api/desktop/styles');
+    state.styles = data.styles || [];
+  } catch { return; }
+  populateStyleSelect($('vdc-style'), state.styles);
+  populateStyleSelect($('ss-base'), state.styles);
+  renderStylesPerso();
+  // Reconstruire le carousel du formulaire Nouveau montage
+  await loadMontageStyles();
+}
+
+$('ss-save')?.addEventListener('click', async () => {
+  const nom = $('ss-nom')?.value.trim();
+  if (!nom) return ($('ss-msg').textContent = 'Indique un nom pour le style.');
+  const payload = {
+    nom,
+    description: $('ss-desc')?.value.trim() || `Style personnalisé basé sur ${$('ss-base')?.value || 'classique'}`,
+    base_style_id: $('ss-base')?.value || 'classique',
+    rythme: {
+      pause_min: Number($('ss-pause')?.value) || 0.2,
+      couper_euh: $('ss-couper-euh')?.checked ?? true,
+    },
+    cadrage: {
+      zoom: [Number($('ss-zoom-min')?.value) || 1.12, Number($('ss-zoom-max')?.value) || 1.26],
+    },
+    image: { etalonnage: $('ss-etalonnage')?.value || 'doux' },
+    son: { sfx_level: $('ss-sfx')?.value || 'sobre' },
+    sous_titres: { placement: $('ss-placement')?.value || 'cou' },
+  };
+  $('ss-msg').textContent = 'Enregistrement…';
+  try {
+    const saved = await api('/api/desktop/styles', { method: 'POST', body: JSON.stringify(payload) });
+    $('ss-msg').textContent = `Style « ${saved.nom} » (${saved.id}) enregistré.`;
+    $('ss-nom').value = '';
+    $('ss-desc').value = '';
+    await rechargerStyles();
+  } catch (err) {
+    $('ss-msg').textContent = err.message;
+  }
+});
 
 $('vdc-style-apply')?.addEventListener('click', async () => {
   if (!state.selectedSlug) return;
