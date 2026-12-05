@@ -1,0 +1,55 @@
+{
+  "id": "promo",
+  "nom": "Promo produit",
+  "description": "Accroche forte, rythme soutenu, effets sonores marqués. Conçu pour capter l'attention et pousser à l'action.",
+  "usage": "Promotion, lancement de produit, publicité, offre commerciale",
+  "rythme": {
+    "seuil_db": "auto",
+    "pause_min": 0.1,
+    "garde": [
+      0.06,
+      0.12
+    ],
+    "vitesse": 1.0,
+    "couper_euh": true,
+    "couper_reprises": true
+  },
+  "cadrage": {
+    "zoom": [
+      1.14,
+      1.26
+    ],
+    "flou_fond": "auto",
+    "mouvement": "coupe"
+  },
+  "sous_titres": {
+    "placement": "cou",
+    "mots_par_ligne": 4,
+    "animation": "mot_par_mot",
+    "police": "Poppins ExtraBold",
+    "taille": 104,
+    "couleur": "#FFFFFF",
+    "accent": "#FF4D8D",
+    "majuscules": true,
+    "fond": "bandeau",
+    "position": 0.6
+  },
+  "son": {
+    "sfx_level": "dynamique",
+    "bruit_fond": true,
+    "musique": false
+  },
+  "image": {
+    "etalonnage": "marque"
+  },
+  "transitions": {
+    "type": "zoom",
+    "frequence": 0.8
+  },
+  "habillage": {
+    "titre_intro": true,
+    "appel_action": true,
+    "logo": true,
+    "barre_progression": true
+  }
+}

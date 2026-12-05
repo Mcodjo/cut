@@ -1,0 +1,54 @@
+{
+  "id": "tutoriel",
+  "nom": "Tutoriel",
+  "description": "Rythme pédagogique, sous-titres lisibles, zooms modérés. Structure claire pour guider étape par étape.",
+  "usage": "Tutoriels, formations, démonstrations produit",
+  "rythme": {
+    "seuil_db": "auto",
+    "pause_min": 0.28,
+    "garde": [
+      0.14,
+      0.28
+    ],
+    "vitesse": 1.0,
+    "couper_euh": true,
+    "couper_reprises": true
+  },
+  "cadrage": {
+    "zoom": [
+      1.08,
+      1.18
+    ],
+    "flou_fond": "auto",
+    "mouvement": "coupe"
+  },
+  "sous_titres": {
+    "placement": "deux_cotes",
+    "mots_par_ligne": 6,
+    "animation": "mot_par_mot",
+    "police": "Plus Jakarta Sans",
+    "taille": 66,
+    "couleur": "#FFFFFF",
+    "accent": "#5EE6A8",
+    "majuscules": false,
+    "fond": "bandeau",
+    "position": 0.74
+  },
+  "son": {
+    "sfx_level": "equilibre",
+    "bruit_fond": true,
+    "musique": false
+  },
+  "image": {
+    "etalonnage": "doux"
+  },
+  "transitions": {
+    "type": "aucune",
+    "frequence": 0
+  },
+  "habillage": {
+    "titre_intro": true,
+    "barre_progression": true,
+    "etapes": true
+  }
+}

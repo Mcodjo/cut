@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = ["moteur", "application"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[profile.release]
+strip = true
+codegen-units = 8
+
+# Les dépendances sont optimisées même en test : le traitement du son reste rapide.
+[profile.dev.package."*"]
+opt-level = 1
+[profile.dev]
+debug = "line-tables-only"

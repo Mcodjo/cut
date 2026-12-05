@@ -1,0 +1,52 @@
+{
+  "id": "vlog",
+  "nom": "Vlog",
+  "description": "Spontané et énergique, transitions légères, musique de fond. Donne une impression de naturel et de proximité.",
+  "usage": "Vlog, lifestyle, coulisses, quotidien",
+  "rythme": {
+    "seuil_db": "auto",
+    "pause_min": 0.18,
+    "garde": [
+      0.1,
+      0.2
+    ],
+    "vitesse": 1.0,
+    "couper_euh": true,
+    "couper_reprises": true
+  },
+  "cadrage": {
+    "zoom": [
+      1.1,
+      1.22
+    ],
+    "flou_fond": "auto",
+    "mouvement": "doux"
+  },
+  "sous_titres": {
+    "placement": "cou",
+    "mots_par_ligne": 5,
+    "animation": "mot_par_mot",
+    "police": "Fredoka",
+    "taille": 80,
+    "couleur": "#FFFFFF",
+    "accent": "#FFB703",
+    "majuscules": false,
+    "fond": "contour",
+    "position": 0.7
+  },
+  "son": {
+    "sfx_level": "equilibre",
+    "bruit_fond": true,
+    "musique": true
+  },
+  "image": {
+    "etalonnage": "doux"
+  },
+  "transitions": {
+    "type": "zoom",
+    "frequence": 0.3
+  },
+  "habillage": {
+    "logo": true
+  }
+}

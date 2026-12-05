@@ -1,0 +1,52 @@
+{
+  "id": "classique",
+  "nom": "Motivy classique",
+  "description": "Équilibré et passe-partout : le réglage par défaut de Motivy.",
+  "usage": "Face caméra, tous sujets, point de départ universel",
+  "rythme": {
+    "seuil_db": "auto",
+    "pause_min": 0.2,
+    "garde": [
+      0.12,
+      0.24
+    ],
+    "vitesse": 1.0,
+    "couper_euh": true,
+    "couper_reprises": true
+  },
+  "cadrage": {
+    "zoom": [
+      1.12,
+      1.26
+    ],
+    "flou_fond": "auto",
+    "mouvement": "coupe"
+  },
+  "sous_titres": {
+    "placement": "cou",
+    "mots_par_ligne": 6,
+    "animation": "mot_par_mot",
+    "police": "Poppins",
+    "taille": 72,
+    "couleur": "#FFFFFF",
+    "accent": "#FF8A5C",
+    "majuscules": false,
+    "fond": "contour",
+    "position": 0.62
+  },
+  "son": {
+    "sfx_level": "sobre",
+    "bruit_fond": true,
+    "musique": false
+  },
+  "image": {
+    "etalonnage": "doux"
+  },
+  "transitions": {
+    "type": "aucune",
+    "frequence": 0
+  },
+  "habillage": {
+    "logo": true
+  }
+}

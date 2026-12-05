@@ -1,0 +1,10 @@
+//! Moteur de montage vidéo de Motivy.
+//!
+//! Il calcule un montage neutre (images gardées, zooms, textes, sons), qu'un moteur de rendu exécute ensuite.
+
+pub mod erreur;
+pub mod son;
+pub mod style;
+pub mod texte;
+
+pub use erreur::{Erreur, Resultat};
