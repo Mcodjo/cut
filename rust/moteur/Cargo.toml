@@ -9,6 +9,8 @@ publish.workspace = true
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Mesure des lettres des polices livrées, pour couper les lignes des sous-titres.
+ttf-parser = { version = "0.25", default-features = false, features = ["std"] }
 
 # Réseau : chiffrement de Windows sur PC, rustls ailleurs (Android).
 [target.'cfg(windows)'.dependencies]

@@ -104,3 +104,32 @@ pub fn voix_de_synthese(texte: &str, vers: &std::path::Path) -> Option<()> {
     let ok = Command::new("espeak-ng").args(["-v", "mb-fr1", "-s", "150", "-w"]).arg(vers).arg(texte).output().ok()?;
     ok.status.success().then_some(())
 }
+
+/// Une prise : suite de (durée, parole ?) et les mots, placés dans les parties parlées.
+pub fn prise(parties: &[(f64, bool)], mots: &[(&str, f64, f64)]) -> motivy_moteur::analyse::Analyse {
+    let mut niveaux = Vec::new();
+    for (duree, parle) in parties {
+        let n = (duree / 0.02).round() as usize;
+        niveaux.extend(std::iter::repeat_n(if *parle { -20.0f32 } else { -70.0 }, n));
+    }
+    let duree = niveaux.len() as f64 * 0.02;
+    motivy_moteur::analyse::Analyse {
+        infos: motivy_moteur::media::InfosMedia {
+            duree,
+            largeur: 1080,
+            hauteur: 1920,
+            rotation: 0,
+            images_par_seconde: 30.0,
+            cadence_variable: false,
+            a_image: true,
+            a_son: true,
+        },
+        niveaux,
+        personne: motivy_moteur::analyse::Personne::default(),
+        mots: mots.iter().map(|(t, d, f)| motivy_moteur::transcription::Mot { texte: t.to_string(), debut: *d, fin: *f }).collect(),
+    }
+}
+
+pub fn style(id: &str) -> motivy_moteur::style::Style {
+    motivy_moteur::style::Bibliotheque::nouvelle(std::env::temp_dir().join("motivy-aucun-style")).lire(id).unwrap()
+}

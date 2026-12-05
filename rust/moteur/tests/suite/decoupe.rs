@@ -1,28 +1,5 @@
-use motivy_moteur::analyse::{Analyse, Personne};
+use crate::aide::{prise, style};
 use motivy_moteur::decoupe::{segments, Correspondance, Retouches, Segment};
-use motivy_moteur::media::InfosMedia;
-use motivy_moteur::style::{Bibliotheque, Style};
-use motivy_moteur::transcription::Mot;
-
-/// Une prise : suite de (durée, parole ?) et les mots, placés dans les parties parlées.
-fn prise(parties: &[(f64, bool)], mots: &[(&str, f64, f64)]) -> Analyse {
-    let mut niveaux = Vec::new();
-    for (duree, parle) in parties {
-        let n = (duree / 0.02).round() as usize;
-        niveaux.extend(std::iter::repeat_n(if *parle { -20.0f32 } else { -70.0 }, n));
-    }
-    let duree = niveaux.len() as f64 * 0.02;
-    Analyse {
-        infos: InfosMedia { duree, largeur: 1080, hauteur: 1920, rotation: 0, images_par_seconde: 30.0, cadence_variable: false, a_image: true, a_son: true },
-        niveaux,
-        personne: Personne::default(),
-        mots: mots.iter().map(|(t, d, f)| Mot { texte: t.to_string(), debut: *d, fin: *f }).collect(),
-    }
-}
-
-fn style(id: &str) -> Style {
-    Bibliotheque::nouvelle(std::env::temp_dir().join("motivy-aucun-style")).lire(id).unwrap()
-}
 
 /// Part de [a, b] (secondes d'origine) gardée par les morceaux.
 fn garde(segs: &[Segment], a: f64, b: f64) -> f64 {

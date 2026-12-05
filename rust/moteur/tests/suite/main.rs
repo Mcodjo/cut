@@ -3,5 +3,6 @@ mod aide;
 mod decoupe;
 mod media;
 mod son;
+mod sous_titres;
 mod style;
 mod transcription;
