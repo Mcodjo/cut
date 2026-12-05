@@ -10,7 +10,7 @@
     ],
     "security": {
       "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost data:; media-src 'self' asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost",
-      "assetProtocol": { "enable": true, "scope": [] }
+      "assetProtocol": { "enable": true, "scope": ["$TEMP/**", "$HOME/**", "$APPLOCALDATA/**", "/tmp/**"] }
     }
   },
   "bundle": { "active": false, "icon": ["icons/icon.ico"] }

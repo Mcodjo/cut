@@ -1,1 +1,184 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><title>Motivy</title><body>Motivy</body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motivy</title>
+<link rel="stylesheet" href="motivy.css">
+</head>
+<body>
+<div class="appli">
+  <nav class="menu" aria-label="Écrans">
+    <div class="marque"><span class="logo" aria-hidden="true"></span><span>Motivy</span></div>
+    <button class="onglet actif" data-ecran="montage" id="nav-montage">Montage</button>
+    <button class="onglet" data-ecran="texte" id="nav-texte">Texte</button>
+    <button class="onglet" data-ecran="styles" id="nav-styles">Styles</button>
+    <button class="onglet" data-ecran="outils" id="nav-outils">Outils rapides</button>
+    <button class="onglet" data-ecran="reglages" id="nav-reglages">Réglages</button>
+    <p class="pied" id="etat-moteur"></p>
+  </nav>
+
+  <main>
+    <div class="bandeau" id="bandeau" role="status" hidden>
+      <span id="bandeau-texte"></span>
+      <button class="lien" id="bandeau-fermer">Fermer</button>
+    </div>
+
+    <!-- Montage -->
+    <section class="ecran actif" id="ecran-montage">
+      <header><h1>Montage</h1><p>Choisissez une vidéo, un style, et Motivy coupe les silences, ajoute les sous-titres et exporte.</p></header>
+      <div class="grille">
+        <div class="colonne">
+          <div class="carte" id="zone-video">
+            <h2>1. Vidéo</h2>
+            <div class="ligne">
+              <button class="principal" id="choisir-video">Choisir une vidéo</button>
+              <span class="aide">ou glissez-la ici</span>
+            </div>
+            <div class="ligne">
+              <input id="chemin-video" type="text" placeholder="Chemin du fichier vidéo" aria-label="Chemin de la vidéo" spellcheck="false">
+              <button id="ouvrir-video">Ouvrir</button>
+            </div>
+            <p class="resume" id="resume-video">Aucune vidéo ouverte.</p>
+          </div>
+
+          <div class="carte">
+            <h2>2. Style</h2>
+            <div class="styles" id="liste-styles" role="radiogroup" aria-label="Style de montage"></div>
+          </div>
+
+          <div class="carte">
+            <h2>3. Format et ajouts</h2>
+            <div class="segments" id="formats" role="radiogroup" aria-label="Format">
+              <button data-format="vertical" class="actif">Vertical 1080x1920</button>
+              <button data-format="carre">Carré 1080x1080</button>
+              <button data-format="paysage">Paysage 1920x1080</button>
+            </div>
+            <label>Titre <input id="titre" type="text" maxlength="80" placeholder="Seulement si le style affiche un titre"></label>
+            <label>Appel à l'action <input id="appel" type="text" maxlength="80" placeholder="Affiché en fin de vidéo"></label>
+            <label>Mots à mettre en valeur <input id="accents" type="text" placeholder="séparés par des virgules"></label>
+          </div>
+        </div>
+
+        <div class="colonne">
+          <div class="carte apercu">
+            <h2>Aperçu</h2>
+            <div class="cadre-video"><video id="lecteur" controls preload="metadata" playsinline></video><img id="image-apercu" alt="Image de l'aperçu" hidden><p class="vide" id="vide-apercu">L'aperçu des 8 premières secondes apparaît ici.</p></div>
+            <p class="aide" id="lecteur-note"></p>
+            <div class="ligne">
+              <button id="faire-apercu" disabled>Aperçu de 8 secondes</button>
+              <button class="principal" id="exporter" disabled>Exporter la vidéo</button>
+            </div>
+            <label>Fichier exporté <div class="ligne"><input id="sortie" type="text" placeholder="Où enregistrer la vidéo" spellcheck="false"><button id="choisir-sortie">Choisir</button></div></label>
+          </div>
+
+          <div class="carte" id="travail" hidden>
+            <h2 id="travail-titre">En cours</h2>
+            <div class="barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="barre"><div id="barre-rempli"></div></div>
+            <div class="ligne"><span id="travail-pourcent">0 %</span><button id="annuler">Arrêter</button></div>
+          </div>
+
+          <div class="carte resultat" id="resultat" hidden>
+            <h2>Vidéo exportée</h2>
+            <p id="resultat-texte"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Texte -->
+    <section class="ecran" id="ecran-texte">
+      <header><h1>Texte</h1><p>Le texte entendu dans la vidéo. Corrigez-le : les mots gardent leurs horaires.</p></header>
+      <div class="carte large">
+        <p class="aide" id="texte-info">Ouvrez d'abord une vidéo dans l'écran Montage.</p>
+        <textarea id="texte-zone" rows="12" spellcheck="true" aria-label="Texte de la vidéo" disabled></textarea>
+        <div class="ligne">
+          <button id="transcrire" disabled>Transcrire la voix</button>
+          <button id="texte-enregistrer" class="principal" disabled>Enregistrer la correction</button>
+          <button id="texte-ia" disabled>Corriger avec l'IA</button>
+        </div>
+        <h2>Sous-titres à part</h2>
+        <div class="ligne">
+          <input id="texte-sortie" type="text" placeholder="Fichier à écrire (.srt, .vtt ou .txt)" spellcheck="false">
+          <button id="texte-ecrire" disabled>Écrire le fichier</button>
+        </div>
+        <p class="aide" id="texte-message"></p>
+      </div>
+    </section>
+
+    <!-- Styles -->
+    <section class="ecran" id="ecran-styles">
+      <header><h1>Styles</h1><p>Neuf styles sont fournis. Enregistrez une copie sous un autre nom pour la modifier.</p></header>
+      <div class="grille">
+        <div class="colonne">
+          <div class="carte"><div class="liste" id="styles-liste"></div>
+            <div class="ligne"><input id="style-import" type="text" placeholder="Fichier de style à importer" spellcheck="false"><button id="style-importer">Importer</button></div>
+          </div>
+        </div>
+        <div class="colonne">
+          <div class="carte">
+            <h2 id="style-titre">Style</h2>
+            <textarea id="style-json" rows="18" spellcheck="false" aria-label="Réglages du style (JSON)"></textarea>
+            <div class="ligne">
+              <button class="principal" id="style-enregistrer">Enregistrer</button>
+              <button id="style-copie">Enregistrer sous un nouveau nom</button>
+              <button id="style-supprimer">Supprimer</button>
+            </div>
+            <div class="ligne"><input id="style-export" type="text" placeholder="Fichier où exporter ce style" spellcheck="false"><button id="style-exporter">Exporter</button></div>
+            <p class="aide" id="style-message"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Outils rapides -->
+    <section class="ecran" id="ecran-outils">
+      <header><h1>Outils rapides</h1><p>Une seule tâche, sans passer par un montage complet.</p></header>
+      <div class="outils" id="outils-liste"></div>
+      <div class="carte large" id="outil-carte" hidden>
+        <h2 id="outil-titre"></h2>
+        <label>Vidéo ou fichier source <div class="ligne"><input id="outil-source" type="text" spellcheck="false"><button id="outil-choisir">Choisir</button></div></label>
+        <label id="outil-format-ligne">Format
+          <select id="outil-format"><option value="vertical">Vertical 1080x1920</option><option value="carre">Carré 1080x1080</option><option value="paysage">Paysage 1920x1080</option></select>
+        </label>
+        <label>Fichier à écrire <input id="outil-sortie" type="text" spellcheck="false"></label>
+        <div class="ligne"><button class="principal" id="outil-lancer">Lancer</button><span class="aide" id="outil-message"></span></div>
+        <div class="barre" id="outil-barre" hidden><div id="outil-rempli"></div></div>
+      </div>
+    </section>
+
+    <!-- Réglages -->
+    <section class="ecran" id="ecran-reglages">
+      <header><h1>Réglages</h1><p>Rien ne quitte votre ordinateur sans votre accord. Les clés restent dans le trousseau du système.</p></header>
+      <div class="grille">
+        <div class="colonne">
+          <div class="carte">
+            <h2>Transcription</h2>
+            <label>Moteur
+              <select id="r-moteur"><option value="locale">Sur cet ordinateur (Whisper, sans internet)</option><option value="groq">Groq (clé requise)</option><option value="openai">OpenAI (clé requise)</option></select>
+            </label>
+            <label>Modèle Whisper (fichier ggml) <input id="r-modele" type="text" spellcheck="false"></label>
+            <label>Langue <input id="r-langue" type="text" maxlength="8"></label>
+            <label>Dossier d'export <input id="r-sortie" type="text" spellcheck="false" placeholder="Le dossier de la vidéo d'origine par défaut"></label>
+          </div>
+        </div>
+        <div class="colonne">
+          <div class="carte">
+            <h2>Assistant IA</h2>
+            <label>Fournisseur <select id="r-fournisseur"></select></label>
+            <label>Modèle <div class="ligne"><input id="r-ia-modele" type="text" list="r-modeles" spellcheck="false"><button id="r-charger">Charger la liste</button></div><datalist id="r-modeles"></datalist></label>
+            <label id="r-adresse-ligne">Adresse du serveur <input id="r-adresse" type="text" spellcheck="false"></label>
+            <label id="r-cle-ligne">Clé
+              <div class="ligne"><input id="r-cle" type="password" autocomplete="off" placeholder="Collez la clé ici" spellcheck="false"><button id="r-cle-enregistrer">Enregistrer</button><button id="r-cle-supprimer">Retirer</button></div>
+            </label>
+            <p class="aide" id="r-cle-etat"></p>
+          </div>
+          <div class="ligne"><button class="principal" id="r-enregistrer">Enregistrer les réglages</button><span class="aide" id="r-message"></span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="motivy.js"></script>
+</body>
+</html>

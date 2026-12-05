@@ -1,6 +1,6 @@
 //! Description d'un fichier vidéo ou son, et extraction de la voix.
 
-use crate::erreur::{Erreur, Resultat};
+use crate::erreur::{Contexte, Erreur, Resultat};
 use crate::execution::{lancer_ffmpeg, vers_fichier, Suivi};
 use crate::outils::{commande, Outils};
 use serde::{Deserialize, Serialize};
@@ -120,4 +120,20 @@ pub fn extraire_voix(outils: &Outils, source: &Path, vers: &Path, frequence: u32
 /// Arguments de commande à partir de textes.
 pub fn arguments<'a>(textes: impl IntoIterator<Item = &'a str>) -> Vec<std::ffi::OsString> {
     textes.into_iter().map(Into::into).collect()
+}
+
+/// Une image fixe (JPEG) de la vidéo à l'instant donné, pour montrer un aperçu quand le système ne sait pas lire la vidéo.
+pub fn image(outils: &Outils, source: &Path, instant: f64, vers: &Path) -> Resultat<()> {
+    vers_fichier(vers, |temporaire| {
+        let mut args = arguments(["-v", "error", "-y", "-ss", &format!("{:.3}", instant.max(0.0)), "-i"]);
+        args.push(source.into());
+        args.extend(arguments(["-frames:v", "1", "-q:v", "3", "-f", "image2", "-c:v", "mjpeg"]));
+        args.push(temporaire.into());
+        let r = crate::outils::commande(&outils.ffmpeg).args(&args).output().contexte("Lecture d'une image de la vidéo")?;
+        if r.status.success() && temporaire.metadata().map(|m| m.len() > 0).unwrap_or(false) {
+            Ok(())
+        } else {
+            Err(crate::execution::expliquer(&String::from_utf8_lossy(&r.stderr)))
+        }
+    })
 }
