@@ -2,6 +2,7 @@
 mod aide;
 mod decoupe;
 mod media;
+mod rendu;
 mod son;
 mod sous_titres;
 mod style;

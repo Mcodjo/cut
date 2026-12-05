@@ -109,7 +109,9 @@ pub fn extraire_voix(outils: &Outils, source: &Path, vers: &Path, frequence: u32
     vers_fichier(vers, |temporaire| {
         let mut args = arguments(["-i"]);
         args.push(source.into());
-        args.extend(arguments(["-map", "0:a:0", "-vn", "-ac", "1", "-ar", &frequence.to_string(), "-c:a", "pcm_s16le"]));
+        // Le son est calé sur le temps de la vidéo : un son qui commence en retard est précédé de silence,
+        // et les trous du son (fréquents sur les téléphones) sont comblés.
+        args.extend(arguments(["-map", "0:a:0", "-vn", "-af", "aresample=async=1:first_pts=0", "-ac", "1", "-ar", &frequence.to_string(), "-c:a", "pcm_s16le"]));
         args.push(temporaire.into());
         lancer_ffmpeg(outils, None, &args, infos.duree, suivi).map(|_| ())
     })

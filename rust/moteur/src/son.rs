@@ -271,3 +271,90 @@ pub fn piste_effets(vers: &Path, duree: f64, effets: &[Effet]) -> Resultat<()> {
     }
     sortie.flush().contexte(action)
 }
+
+/// Bruitages livrés avec Motivy (mono, 16 bits, 48 000 Hz).
+const BRUITAGES: [(&str, &[u8]); 5] = [
+    ("pop", include_bytes!("../sons/pop.wav")),
+    ("swish", include_bytes!("../sons/swish.wav")),
+    ("whoosh", include_bytes!("../sons/whoosh.wav")),
+    ("clic", include_bytes!("../sons/clic.wav")),
+    ("tic", include_bytes!("../sons/tic.wav")),
+];
+
+/// Échantillons d'un bruitage livré, ou rien si le nom est inconnu.
+pub fn bruitage(nom: &str) -> Option<Vec<i16>> {
+    let (_, octets) = BRUITAGES.iter().find(|(n, _)| *n == nom)?;
+    let mut f = std::io::Cursor::new(*octets);
+    let e = entete(&mut f).ok()?;
+    f.seek(SeekFrom::Start(e.position)).ok()?;
+    lire_bloc(&mut f, e.echantillons as usize).ok()
+}
+
+/// Écrit un silence de `echantillons` échantillons à 48 000 Hz.
+pub fn silence_wav(vers: &Path, echantillons: u64) -> Resultat<()> {
+    let action = "Écriture du son";
+    let mut f = BufWriter::new(File::create(vers).contexte(action)?);
+    ecrire_entete(&mut f, FREQUENCE, echantillons).contexte(action)?;
+    let bloc = vec![0i16; FREQUENCE as usize];
+    let mut restants = echantillons as usize;
+    while restants > 0 {
+        let n = restants.min(bloc.len());
+        ecrire_bloc(&mut f, &bloc[..n]).contexte(action)?;
+        restants -= n;
+    }
+    f.flush().contexte(action)
+}
+
+/// Filtre biquadratique, pour la pondération K de la mesure de sonie.
+struct Biquad {
+    b: [f64; 3],
+    a: [f64; 2],
+    x: [f64; 2],
+    y: [f64; 2],
+}
+
+impl Biquad {
+    fn passer(&mut self, v: f64) -> f64 {
+        let s = self.b[0] * v + self.b[1] * self.x[0] + self.b[2] * self.x[1] - self.a[0] * self.y[0] - self.a[1] * self.y[1];
+        self.x = [v, self.x[0]];
+        self.y = [s, self.y[0]];
+        s
+    }
+}
+
+/// Sonie intégrée d'un WAV mono à 48 000 Hz, en LUFS (norme UIT-R BS.1770) ; rien pour un silence.
+pub fn sonie(chemin: &Path) -> Resultat<Option<f64>> {
+    let action = "Mesure du volume";
+    let mut f = BufReader::new(File::open(chemin).contexte(action)?);
+    let e = entete(&mut f)?;
+    if e.frequence != FREQUENCE {
+        return Err(Erreur::nouvelle("Mesure du volume : fréquence inattendue."));
+    }
+    let mut etage1 = Biquad {
+        b: [1.535_124_859_586_97, -2.691_696_189_406_38, 1.198_392_810_852_85],
+        a: [-1.690_659_293_182_41, 0.732_480_774_215_85],
+        x: [0.0; 2],
+        y: [0.0; 2],
+    };
+    let mut etage2 = Biquad { b: [1.0, -2.0, 1.0], a: [-1.990_047_454_833_98, 0.990_072_250_366_21], x: [0.0; 2], y: [0.0; 2] };
+    // Énergie de chaque tranche de 100 ms ; un bloc de mesure couvre 4 tranches (400 ms, pas de 100 ms).
+    let tranche = FREQUENCE as usize / 10;
+    let mut energies: Vec<f64> = Vec::new();
+    let mut restants = e.echantillons as usize;
+    while restants > 0 {
+        let n = restants.min(tranche);
+        let bloc = lire_bloc(&mut f, n).contexte(action)?;
+        let somme: f64 = bloc.iter().map(|v| etage2.passer(etage1.passer(*v as f64 / 32768.0)).powi(2)).sum();
+        energies.push(somme);
+        restants -= n;
+    }
+    let blocs: Vec<f64> = energies.windows(4).map(|w| w.iter().sum::<f64>() / (4 * tranche) as f64).collect();
+    let sonie_de = |z: f64| -0.691 + 10.0 * z.log10();
+    let absolus: Vec<f64> = blocs.into_iter().filter(|z| *z > 0.0 && sonie_de(*z) > -70.0).collect();
+    if absolus.is_empty() {
+        return Ok(None);
+    }
+    let relatif = sonie_de(absolus.iter().sum::<f64>() / absolus.len() as f64) - 10.0;
+    let gardes: Vec<f64> = absolus.into_iter().filter(|z| sonie_de(*z) > relatif).collect();
+    Ok(Some(sonie_de(gardes.iter().sum::<f64>() / gardes.len().max(1) as f64)))
+}

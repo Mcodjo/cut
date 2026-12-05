@@ -12,6 +12,7 @@ pub mod media;
 pub mod montage;
 pub mod polices;
 pub mod outils;
+pub mod rendu;
 pub mod reseau;
 pub mod son;
 pub mod sous_titres;
