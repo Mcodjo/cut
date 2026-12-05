@@ -20,3 +20,7 @@ ureq = { version = "3.5", default-features = false, features = ["native-tls", "g
 
 [target.'cfg(not(windows))'.dependencies]
 ureq = { version = "3.5", default-features = false, features = ["rustls", "gzip"] }
+
+[[bin]]
+name = "motivy-cli"
+path = "src/bin/motivy-cli.rs"
