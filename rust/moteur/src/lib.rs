@@ -8,6 +8,7 @@ pub mod cadrage;
 pub mod decoupe;
 pub mod erreur;
 pub mod execution;
+pub mod ia;
 pub mod media;
 pub mod montage;
 pub mod polices;
