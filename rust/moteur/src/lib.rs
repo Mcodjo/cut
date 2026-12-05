@@ -6,8 +6,10 @@ pub mod erreur;
 pub mod execution;
 pub mod media;
 pub mod outils;
+pub mod reseau;
 pub mod son;
 pub mod style;
 pub mod texte;
+pub mod transcription;
 
 pub use erreur::{Erreur, Resultat};

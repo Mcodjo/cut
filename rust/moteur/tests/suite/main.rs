@@ -3,3 +3,4 @@ mod aide;
 mod media;
 mod son;
 mod style;
+mod transcription;

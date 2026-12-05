@@ -48,8 +48,12 @@ pub fn seuil(niveaux: &[f64], reglage: Auto) -> f64 {
 
 /// Silences d'au moins 0,2 s.
 pub fn silences(son: &[i16], frequence: u32, reglage: Auto) -> Vec<Silence> {
-    let niveaux = niveaux(son, frequence);
-    let seuil = seuil(&niveaux, reglage);
+    silences_niveaux(&niveaux(son, frequence), reglage, SILENCE_MIN)
+}
+
+/// Silences d'au moins `duree_min` secondes, à partir des niveaux par fenêtre de 20 ms.
+pub fn silences_niveaux(niveaux: &[f64], reglage: Auto, duree_min: f64) -> Vec<Silence> {
+    let seuil = seuil(niveaux, reglage);
     let mut trouves = Vec::new();
     let mut debut = None;
     for (i, calme) in niveaux.iter().map(|n| *n < seuil).chain([false]).enumerate() {
@@ -57,7 +61,7 @@ pub fn silences(son: &[i16], frequence: u32, reglage: Auto) -> Vec<Silence> {
             (true, None) => debut = Some(i),
             (false, Some(d)) => {
                 let s = Silence { debut: d as f64 * FENETRE, fin: i as f64 * FENETRE };
-                if s.fin - s.debut >= SILENCE_MIN - 1e-9 {
+                if s.fin - s.debut >= duree_min - 1e-9 {
                     trouves.push(s);
                 }
                 debut = None;
@@ -66,6 +70,52 @@ pub fn silences(son: &[i16], frequence: u32, reglage: Auto) -> Vec<Silence> {
         }
     }
     trouves
+}
+
+/// Niveaux par fenêtre de 20 ms d'un WAV mono, lu par morceaux : une longue vidéo ne remplit pas la mémoire.
+pub fn niveaux_wav(chemin: &Path) -> Resultat<Vec<f64>> {
+    let action = "Lecture du son";
+    let mut f = BufReader::new(File::open(chemin).contexte(action)?);
+    let e = entete(&mut f)?;
+    let fenetre = ((e.frequence as f64 * FENETRE) as usize).max(1);
+    let par_bloc = fenetre * 500;
+    let mut niveaux = Vec::with_capacity((e.echantillons as usize / fenetre) + 1);
+    let mut restants = e.echantillons as usize;
+    while restants >= fenetre {
+        let n = restants.min(par_bloc) / fenetre * fenetre;
+        let bloc = lire_bloc(&mut f, n).contexte(action)?;
+        niveaux.extend(self::niveaux(&bloc, e.frequence));
+        restants -= n;
+    }
+    Ok(niveaux)
+}
+
+/// Fréquence et durée (en secondes) d'un WAV mono 16 bits.
+pub fn infos_wav(chemin: &Path) -> Resultat<(u32, f64)> {
+    let mut f = BufReader::new(File::open(chemin).contexte("Lecture du son")?);
+    let e = entete(&mut f)?;
+    Ok((e.frequence, e.echantillons as f64 / e.frequence.max(1) as f64))
+}
+
+/// Copie les blocs `[debut, fin]` (en secondes) l'un après l'autre, chacun complété de silence
+/// jusqu'à `taille` secondes.
+pub fn assembler_blocs(depuis: &Path, vers: &Path, blocs: &[(f64, f64)], taille: f64) -> Resultat<()> {
+    let action = "Préparation de la voix";
+    let mut source = BufReader::new(File::open(depuis).contexte(action)?);
+    let e = entete(&mut source)?;
+    let par_bloc = (taille * e.frequence as f64).round() as usize;
+    let mut sortie = BufWriter::new(File::create(vers).contexte(action)?);
+    ecrire_entete(&mut sortie, e.frequence, (par_bloc * blocs.len()) as u64).contexte(action)?;
+    for (debut, fin) in blocs {
+        let premier = ((debut * e.frequence as f64).round() as u64).min(e.echantillons);
+        let dernier = ((fin * e.frequence as f64).round() as u64).min(e.echantillons);
+        let n = ((dernier - premier) as usize).min(par_bloc);
+        source.seek(SeekFrom::Start(e.position + premier * 2)).contexte(action)?;
+        let mut bloc = lire_bloc(&mut source, n).contexte(action)?;
+        bloc.resize(par_bloc, 0);
+        ecrire_bloc(&mut sortie, &bloc).contexte(action)?;
+    }
+    sortie.flush().contexte(action)
 }
 
 /// Partie gardée, en images : `debut` compris, `fin` exclue.
