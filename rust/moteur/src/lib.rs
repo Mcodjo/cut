@@ -2,6 +2,8 @@
 //!
 //! Il calcule un montage neutre (images gardées, zooms, textes, sons), qu'un moteur de rendu exécute ensuite.
 
+pub mod analyse;
+pub mod decoupe;
 pub mod erreur;
 pub mod execution;
 pub mod media;
