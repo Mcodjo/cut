@@ -149,9 +149,9 @@ fn lancer(args: &[String]) -> Resultat<()> {
                 p.choisir_format(Format::depuis_nom(&f)?)?;
             }
             let ia = client_ia(reste)?;
-            p.transcrire(&a, std::env::var("MOTIVY_CLE_IA").ok().as_deref(), false, &suivi.etape(0.15, 0.5))?;
+            p.transcrire_si_possible(&a, std::env::var("MOTIVY_CLE_IA").ok().as_deref(), &suivi.etape(0.15, 0.5))?;
             let mut ajouts = Ajouts { titre: option(reste, &["--titre"]), appel_action: option(reste, &["--appel"]), ..Ajouts::default() };
-            if let Some(c) = &ia {
+            if let Some(c) = ia.as_ref().filter(|_| p.est_transcrit()) {
                 p.corriger_par_ia(c, &suivi)?;
                 let styles: Vec<(String, String)> = a.styles.lister().into_iter().map(|s| (s.id, s.nom)).collect();
                 let prop = assistant::proposer(c, p.mots(), &styles, &suivi)?;

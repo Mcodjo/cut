@@ -91,7 +91,7 @@ fn appeler(atelier: &Atelier, cle_ia: Option<&str>, nom: &str, a: &Value) -> Res
                 musique: None,
             };
             p.definir_ajouts(ajouts).map_err(en_texte)?;
-            p.transcrire(atelier, cle_ia, false, &suivi).map_err(en_texte)?;
+            p.transcrire_si_possible(atelier, cle_ia, &suivi).map_err(en_texte)?;
             let c = p.exporter(atelier, &sortie, &suivi).map_err(en_texte)?;
             Ok(format!("Vidéo écrite : {} ({} images, {}x{}, {:.1} s).", sortie.display(), c.images, c.largeur, c.hauteur, c.duree_image))
         }

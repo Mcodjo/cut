@@ -55,6 +55,25 @@ fn les_mots_inventes_sur_un_silence_sont_ecartes() {
 }
 
 #[test]
+fn les_premiers_mots_apres_une_pause_ne_sont_pas_perdus() {
+    // Whisper date « Aujourd'hui je vais » dans la pause, juste avant la parole : ces mots sont vrais.
+    let silences = [Silence { debut: 2.8, fin: 4.4 }, Silence { debut: 7.15, fin: 9.2 }];
+    let mots = [
+        m("Bonjour", 0.0, 0.9), m("tous.", 0.9, 2.7),
+        m("Aujourd'hui,", 2.8, 3.69), m("je", 3.69, 3.79), m("vais", 3.79, 4.06), m("vous", 4.06, 4.33), m("montrer", 4.33, 5.5), m("matin.", 5.5, 7.1),
+        m("Sous-titrage", 7.8, 8.2), m("ST'", 8.5, 8.8),
+        m("Merci", 9.3, 9.8),
+    ];
+    let gardes = nettoyer(&mots, &silences);
+    let textes: Vec<&str> = gardes.iter().map(|m| m.texte.as_str()).collect();
+    assert_eq!(textes, ["Bonjour", "tous.", "Aujourd'hui,", "je", "vais", "vous", "montrer", "matin.", "Merci"]);
+    // Les mots perdus dans la pause reprennent leur place dans la parole mesurée.
+    let a = gardes.iter().find(|m| m.texte == "Aujourd'hui,").unwrap();
+    assert!(a.debut >= 4.4 - 1e-9 && a.fin <= 7.15 + 1e-9, "{a:?}");
+    assert!(gardes.windows(2).all(|p| p[0].fin <= p[1].debut + 1e-9), "{gardes:?}");
+}
+
+#[test]
 fn la_sortie_du_filtre_whisper_est_lue_meme_avec_des_guillemets() {
     let brut = "{\"start\":10,\"end\":440,\"text\":\"Bonjour\",\"language\":\"fr\"}\n\
                 {\"start\":440,\"end\":900,\"text\":\"\"vraiment\"\",\"language\":\"fr\"}\n\

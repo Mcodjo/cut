@@ -66,27 +66,91 @@ pub fn transcrire(
     Ok(nettoyer(&mots, silences))
 }
 
-/// Écarte les mots que Whisper invente sur un silence (« Sous-titrage ST' 501 ») et range les horaires :
-/// chaque mot commence après la fin du précédent et dure au moins 40 ms.
+/// Écarte les mots que Whisper invente sur un silence (« Sous-titrage ST' 501 »), range les horaires et
+/// remet à leur place les vrais mots que Whisper a étirés dans la pause qui les précède.
+///
+/// Après une longue pause, Whisper date souvent les premiers mots de la phrase pendant le silence. Ces mots sont
+/// vrais : on les reconnaît à ce qu'ils s'enchaînent, sans trou, avec la parole qui suit. Un mot inventé,
+/// lui, reste isolé dans le silence. Chaque chaîne reconnue est répartie sur la parole mesurée, au prorata
+/// de la longueur des mots.
 pub fn nettoyer(mots: &[Mot], silences: &[Silence]) -> Vec<Mot> {
+    const TROU_MAX: f64 = 0.3;
     let dans_silence = |m: &Mot| {
         let duree = (m.fin - m.debut).max(1e-6);
         let couvert: f64 = silences.iter().map(|s| (m.fin.min(s.fin) - m.debut.max(s.debut)).max(0.0)).sum();
         couvert / duree >= 0.8
     };
+    let valides: Vec<Mot> = mots
+        .iter()
+        .filter(|m| !m.texte.trim().is_empty() && m.fin.is_finite() && m.debut.is_finite())
+        .map(|m| Mot { texte: m.texte.trim().to_string(), debut: m.debut.max(0.0), fin: m.fin.max(m.debut.max(0.0)) })
+        .collect();
+
+    // Parole mesurée qui suit chaque silence : de la fin d'un silence au début du suivant.
+    let fin_du_texte = valides.last().map(|m| m.fin).unwrap_or(0.0);
+    let parole_apres = |t: f64| -> Option<(f64, f64)> {
+        let s = silences.iter().find(|s| s.debut - 1e-6 <= t && t < s.fin)?;
+        let suivant = silences.iter().filter(|x| x.debut >= s.fin - 1e-6).map(|x| x.debut).fold(f64::INFINITY, f64::min);
+        Some((s.fin, suivant.min(fin_du_texte.max(s.fin + 0.1))))
+    };
+
     let mut gardes: Vec<Mot> = Vec::new();
-    for m in mots.iter().filter(|m| !m.texte.trim().is_empty() && m.fin.is_finite() && m.debut.is_finite()) {
+    let mut attente: Vec<Mot> = Vec::new();
+    let mut i = 0;
+    while i < valides.len() {
+        let m = &valides[i];
         if dans_silence(m) {
+            attente.push(m.clone());
+            i += 1;
             continue;
         }
-        let mut m = Mot { texte: m.texte.trim().to_string(), debut: m.debut.max(0.0), fin: m.fin };
-        if let Some(p) = gardes.last() {
+        let enchaine = !attente.is_empty()
+            && attente.windows(2).all(|p| m_trou(&p[0], &p[1]) <= TROU_MAX)
+            && m.debut - attente.last().map(|a| a.fin).unwrap_or(0.0) <= TROU_MAX;
+        if enchaine {
+            if let Some((debut, fin_max)) = parole_apres(attente[0].debut + (attente[0].fin - attente[0].debut) / 2.0) {
+                // La chaîne et la parole qui la suit, jusqu'au prochain silence.
+                let mut groupe = std::mem::take(&mut attente);
+                while i < valides.len() && !dans_silence(&valides[i]) && valides[i].debut < fin_max - 0.02 {
+                    groupe.push(valides[i].clone());
+                    i += 1;
+                }
+                let fin = groupe.last().map(|g| g.fin).unwrap_or(fin_max).clamp(debut + 0.1, fin_max.max(debut + 0.1));
+                repartir(&mut groupe, debut, fin);
+                gardes.extend(groupe);
+                continue;
+            }
+        }
+        attente.clear();
+        gardes.push(m.clone());
+        i += 1;
+    }
+
+    let mut ranges: Vec<Mot> = Vec::with_capacity(gardes.len());
+    for mut m in gardes {
+        if let Some(p) = ranges.last() {
             m.debut = m.debut.max(p.fin);
         }
         m.fin = m.fin.max(m.debut + 0.04);
-        gardes.push(m);
+        ranges.push(m);
     }
-    gardes
+    ranges
+}
+
+fn m_trou(a: &Mot, b: &Mot) -> f64 {
+    b.debut - a.fin
+}
+
+/// Répartit les mots sur `[debut, fin]` au prorata de leur longueur.
+fn repartir(mots: &mut [Mot], debut: f64, fin: f64) {
+    let poids: Vec<f64> = mots.iter().map(|m| m.texte.chars().count().max(1) as f64 + 1.0).collect();
+    let total: f64 = poids.iter().sum();
+    let mut t = debut;
+    for (m, p) in mots.iter_mut().zip(poids) {
+        m.debut = t;
+        t += (fin - debut) * p / total;
+        m.fin = t;
+    }
 }
 
 /// Resserre les horaires sur la parole mesurée : un mot ne commence ni ne finit dans un silence.

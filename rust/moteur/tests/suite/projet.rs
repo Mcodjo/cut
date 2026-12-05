@@ -179,3 +179,19 @@ fn les_ajouts_par_defaut_sont_vides() {
     let a = Ajouts::default();
     assert!(a.titre.is_none() && a.appel_action.is_none() && a.accents.is_empty());
 }
+
+#[test]
+fn une_video_muette_se_monte_sans_sous_titres() {
+    let a = atelier("muette");
+    let d = dossier("muette-media");
+    let v = d.join("muette.mp4");
+    ffmpeg("-f lavfi -i testsrc2=s=640x360:r=30:d=3 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -an", &v);
+    let suivi = Suivi::muet();
+    let mut p = Projet::ouvrir(&a, &v, &suivi).unwrap();
+    p.transcrire_si_possible(&a, None, &suivi).unwrap();
+    assert!(!p.est_transcrit());
+    let sortie = d.join("sortie.mp4");
+    let c = p.exporter(&a, &sortie, &suivi).unwrap();
+    assert_eq!((c.largeur, c.hauteur), (1080, 1920));
+    assert!(c.images >= 80 && c.images <= 95, "{} images", c.images);
+}

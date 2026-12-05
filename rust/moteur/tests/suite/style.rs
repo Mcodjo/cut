@@ -35,7 +35,10 @@ fn les_styles_gardent_les_valeurs_de_l_application_actuelle() {
     for id in IDS_SYSTEME {
         let attendu: Value = serde_json::from_str(&std::fs::read_to_string(origine.join(format!("{id}.json"))).unwrap()).unwrap();
         let recu = serde_json::to_value(biblio.lire(id).unwrap()).unwrap();
-        for bloc in ["id", "nom", "rythme", "cadrage", "sous_titres", "son", "image"] {
+        // Les noms affichés reçoivent leurs accents (Récit, Épure, Cinématique) : seul cela change.
+        let sans_accent = |t: &str| t.replace(['é', 'É'], "e").to_lowercase();
+        assert_eq!(sans_accent(attendu["nom"].as_str().unwrap()), sans_accent(recu["nom"].as_str().unwrap()), "{id}.nom");
+        for bloc in ["id", "rythme", "cadrage", "sous_titres", "son", "image"] {
             contient(&attendu[bloc], &recu[bloc], &format!("{id}.{bloc}"));
         }
     }

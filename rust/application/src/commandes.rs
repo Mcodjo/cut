@@ -203,7 +203,7 @@ pub async fn apercu(app: AppHandle, etat: State<'_, Etat>, secondes: f64) -> Rep
             motivy_moteur::transcription::Moteur::OpenAi => coffre::lire("openai"),
         };
         // Le texte est lu une seule fois, puis gardé : changer de style ne le refait pas.
-        p.transcrire(a, cle.as_deref(), false, &suivi.etape(0.0, 0.5))?;
+        p.transcrire_si_possible(a, cle.as_deref(), &suivi.etape(0.0, 0.5))?;
         let video = p.apercu(a, secondes, &suivi.etape(0.5, 1.0))?;
         // Une image fixe accompagne la vidéo : certains systèmes ne lisent pas le H.264 dans la fenêtre.
         let image = video.with_extension("jpg");
@@ -224,7 +224,7 @@ pub async fn exporter(app: AppHandle, etat: State<'_, Etat>, sortie: String) -> 
             motivy_moteur::transcription::Moteur::Groq => coffre::lire("groq"),
             motivy_moteur::transcription::Moteur::OpenAi => coffre::lire("openai"),
         };
-        p.transcrire(a, cle.as_deref(), false, &suivi.etape(0.0, 0.3))?;
+        p.transcrire_si_possible(a, cle.as_deref(), &suivi.etape(0.0, 0.3))?;
         let c = p.exporter(a, &sortie, &suivi.etape(0.3, 1.0))?;
         Ok(json!({"chemin": sortie, "images": c.images, "largeur": c.largeur, "hauteur": c.hauteur, "duree": c.duree_image, "duree_son": c.duree_son}))
     })

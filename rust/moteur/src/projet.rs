@@ -202,6 +202,15 @@ impl Projet {
         self.enregistrer()
     }
 
+    /// Transcrit si la vidéo a du son ; une vidéo muette se monte sans sous-titres.
+    pub fn transcrire_si_possible(&mut self, atelier: &Atelier, cle: Option<&str>, suivi: &Suivi) -> Resultat<()> {
+        if self.etat.analyse.infos.a_son {
+            self.transcrire(atelier, cle, false, suivi)
+        } else {
+            Ok(())
+        }
+    }
+
     /// Remplace le texte par une version corrigée à la main ; les mots gardent leurs horaires.
     pub fn corriger_texte(&mut self, texte: &str) -> Resultat<()> {
         if self.etat.analyse.mots.is_empty() {

@@ -6,6 +6,10 @@ une correction, le deuxième pour une nouveauté, le premier pour un changement 
 
 L'application te prévient au démarrage quand une nouvelle version est publiée, et la met à jour en un clic.
 
+## [Non publié]
+
+- Version Rust en préparation dans `rust/` (moteur, application Tauri, ligne de commande, MCP) ; voir `rust/docs/recette.md`.
+
 ## [0.2.1] - 2026-12-02
 
 ### Ajouté
