@@ -857,10 +857,13 @@ async function capture() {
 // byte. It catches a lost or extra frame or slice and a cut unit, which ffmpeg's decode lets through (it conceals them);
 // only a full decode sees flipped bits inside slice data (unlikely here: the bytes never leave this machine's memory), so
 // one unit in 4 is also fully decoded: SHORT_DECODE_EVERY=N (1 = every unit, as before 2026-11-29, 0 = never).
+// Some software encoders (OpenH264 in a Chromium without hardware H.264) move the slice edges from frame to frame to
+// balance their threads: the slice layout is then no proof of a whole unit, so nalCheck answers 'varied' and that unit
+// is fully decoded instead (ffmpeg prints the concealment of a lost slice, which rejects it).
 const DECODE_EVERY = Math.max(0, parseInt(process.env.SHORT_DECODE_EVERY ?? '4', 10) || 0); let skipped = 0;
 const SC = Buffer.from([0, 0, 1]);
 function nalCheck(b, n) {
-  let seen = 0, frames = 0, lay = null, cur = null;
+  let seen = 0, frames = 0, lay = null, cur = null, varied = false;
   const ue = i => { let z = 0, bit = 0; const rd = () => (b[i + (bit >> 3)] >> (7 - (bit & 7))) & 1;
     while (!rd()) { if (++z > 24) return -1; bit++; } bit++; let v = 0; for (let j = 0; j < z; j++) { v = v * 2 + rd(); bit++; } return v + 2 ** z - 1; };
   const nal = (s, e) => {
@@ -869,7 +872,7 @@ function nalCheck(b, n) {
     if (t === 1 || t === 5) {
       if (b[e - 1] === 0) return 'slice without its stop bit';
       const mb = ue(s + 1); if (mb < 0) return 'bad slice header';
-      if (mb === 0) { if (cur) { const c = cur.join(); if (lay === null) lay = c; else if (c !== lay) return `frame ${frames - 1} has slices ${c}, not ${lay}`; } cur = [0]; frames++; }
+      if (mb === 0) { if (cur) { const c = cur.join(); if (lay === null) lay = c; else if (c !== lay) varied = true; } cur = [0]; frames++; }
       else { if (!cur || mb <= cur[cur.length - 1]) return 'slices out of order'; cur.push(mb); }
     } else if (t !== 7 && t !== 8 && t !== 6 && t !== 9) return `unexpected NAL type ${t}`;
     return null;
@@ -881,8 +884,9 @@ function nalCheck(b, n) {
     s = i + 3;
   }
   { const r = nal(s, b.length); if (r) return r; }
-  if (cur && lay !== null && cur.join() !== lay) return `last frame has slices ${cur.join()}, not ${lay} (cut)`;
-  return frames === n ? null : `${frames} frames, ${n} expected`;
+  if (!varied && cur && lay !== null && cur.join() !== lay) return `last frame has slices ${cur.join()}, not ${lay} (cut)`;
+  if (frames !== n) return `${frames} frames, ${n} expected`;
+  return varied ? 'varied' : null;
 }
 
 const decodes = (buf, a, b) => new Promise((res, rej) => {
@@ -997,7 +1001,7 @@ async function render() {
       // works on the next units (the CPU is mostly idle then). `final` no longer decodes the whole video after the render.
       { const ub = Buffer.concat(u.bufs), r = nalCheck(ub, u.b - u.a);
         if (process.env.DUMP_UNITS) fs.writeFileSync(path.join(process.env.DUMP_UNITS, `u${u.a}-${u.b}.h264`), ub);
-        u.ok = r ? Promise.reject(new Error(`frames ${u.a}-${u.b}: ${r}`)) : DECODE_EVERY && !(units.indexOf(u) % DECODE_EVERY) ? decodes(ub, u.a, u.b) : (skipped++, Promise.resolve()); u.ok.catch(() => {}); }
+        u.ok = r && r !== 'varied' ? Promise.reject(new Error(`frames ${u.a}-${u.b}: ${r}`)) : r === 'varied' || (DECODE_EVERY && !(units.indexOf(u) % DECODE_EVERY)) ? decodes(ub, u.a, u.b) : (skipped++, Promise.resolve()); u.ok.catch(() => {}); }
       const c = u.c; if (--c.left) return;
       c.buf = Buffer.concat(c.parts.flatMap(p => p.bufs)); c.ready = true;
       // into the cache once every unit of it decoded
