@@ -1,0 +1,88 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- « j'ai consulté un manuscrit qui était scanné sur, en ligne » (short 12.40 -> 16.60, 4.2 s, overlay 1080x1920 alpha).
+     τ .08 « manuscrit »: an old opera score page springs in, tilted, above the eyes (y 250-770).
+     τ 2.0-2.75 « scanné »: a yellow scan beam sweeps down, the page turns crisp and white behind it; τ 2.8 a « Scanné » badge pops.
+     τ 3.14 « en ligne »: the page straightens inside a browser window (dark bar, « Bibliothèque numérique », green « En ligne » dot).
+     τ 3.95-4.2: the window shrinks and fades out. Style plein écran: Bricolage Grotesque 800, accent #FFD21F, ink #111.
+     window.setT(t): every state is a pure function of t, no CSS animation, no timer. -->
+<style>
+  html, body { margin: 0; background: transparent; }
+  body { width: 1080px; height: 1920px; overflow: hidden; -webkit-font-smoothing: antialiased; font-family: "Bricolage Grotesque"; }
+  #win { position: absolute; left: 150px; top: 250px; width: 780px; height: 520px; transform-origin: 50% 60%; opacity: 0; }
+  #bar { position: absolute; left: 0; top: -70px; width: 780px; height: 70px; border-radius: 26px 26px 0 0; background: #1C1C1C;
+    display: flex; align-items: center; gap: 12px; padding: 0 22px; box-sizing: border-box; opacity: 0; }
+  #bar i { width: 16px; height: 16px; border-radius: 50%; display: block; }
+  #bar .tab { margin-left: 14px; padding: 8px 18px; border-radius: 14px; background: #2E2E2E; color: #F2F2F2; font-weight: 700; font-size: 26px; letter-spacing: -.3px; white-space: nowrap; }
+  #bar .live { margin-left: auto; display: flex; align-items: center; gap: 10px; color: #FFFFFF; font-weight: 800; font-size: 26px; white-space: nowrap; }
+  #bar .live b { width: 16px; height: 16px; border-radius: 50%; background: #2BD46A; display: block; box-shadow: 0 0 0 6px rgba(43,212,106,.25); }
+  .page { position: absolute; left: 0; top: 0; width: 780px; height: 520px; border-radius: 10px; overflow: hidden; }
+  #old { background: radial-gradient(120% 90% at 30% 20%, #F6EBCF 0%, #EAD9B2 62%, #D9C08E 100%);
+    box-shadow: 0 40px 70px -26px rgba(0,0,0,.55), 0 14px 26px -12px rgba(0,0,0,.35); }
+  #new { background: #FFFFFF; }
+  .page svg { position: absolute; left: 0; top: 0; }
+  #beam { position: absolute; left: -16px; width: 812px; height: 8px; border-radius: 4px; background: #FFD21F; opacity: 0;
+    box-shadow: 0 0 18px 6px rgba(255,210,31,.75), 0 0 60px 18px rgba(255,210,31,.35); }
+  #badge { position: absolute; right: -28px; bottom: -34px; display: flex; align-items: center; gap: 12px; padding: 14px 30px 14px 22px;
+    border-radius: 40px; background: #FFD21F; color: #111111; font-weight: 800; font-size: 44px; letter-spacing: -.6px; white-space: nowrap; opacity: 0;
+    box-shadow: 0 18px 34px -14px rgba(0,0,0,.55); transform-origin: 70% 50%; }
+  #badge svg { width: 44px; height: 44px; display: block; }
+</style>
+</head><body>
+<div id="win">
+  <div id="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i>
+    <span class="tab">Bibliothèque numérique</span><span class="live"><b></b>En ligne</span></div>
+  <div class="page" id="old"><svg id="svgOld" width="780" height="520"></svg></div>
+  <div class="page" id="new"><svg id="svgNew" width="780" height="520"></svg></div>
+  <div id="beam"></div>
+  <div id="badge"><svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>Scanné</div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const S = (x, w = 16) => x <= 0 ? 0 : 1 - (1 + w * x) * Math.exp(-w * x);   // critically damped spring, never overshoots
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+// the score page: a title in italic serif, 4 systems of 5 lines, notes with stems, a few bar lines (deterministic)
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function score(svg, ink, aged) {
+  const NS = 'http://www.w3.org/2000/svg', el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  seed = 7;
+  const title = el('text', { x: 390, y: 62, 'text-anchor': 'middle', 'font-family': 'Instrument Serif', 'font-style': 'italic', 'font-size': 44, fill: ink });
+  title.textContent = 'Opéra, acte II';
+  for (let s = 0; s < 4; s++) {
+    const y0 = 110 + s * 102;
+    for (let l = 0; l < 5; l++) el('line', { x1: 40, x2: 740, y1: y0 + l * 12, y2: y0 + l * 12, stroke: ink, 'stroke-width': aged ? 1.6 : 1.4, opacity: aged ? .7 : .9 });
+    el('line', { x1: 40, x2: 40, y1: y0, y2: y0 + 48, stroke: ink, 'stroke-width': 3 });
+    for (const bx of [215, 390, 565, 740]) el('line', { x1: bx, x2: bx, y1: y0, y2: y0 + 48, stroke: ink, 'stroke-width': 2 });
+    for (let n = 0; n < 15; n++) {
+      const x = 70 + n * 45 + rnd() * 8, step = Math.floor(rnd() * 9) - 1, y = y0 + 48 - step * 6;
+      el('ellipse', { cx: x, cy: y, rx: 8.5, ry: 6.2, fill: ink, transform: `rotate(-22 ${x} ${y})`, opacity: aged ? .85 : 1 });
+      const up = step < 4; el('line', { x1: up ? x + 7.5 : x - 7.5, x2: up ? x + 7.5 : x - 7.5, y1: y, y2: up ? y - 38 : y + 38, stroke: ink, 'stroke-width': 2.2 });
+    }
+  }
+}
+score($('svgOld'), '#3B2A16', true);
+score($('svgNew'), '#111111', false);
+const DUR = 4.2, H = 520;
+window.setT = function (t) {
+  const win = $('win');
+  // act 1: the page springs in from above, tilted
+  const p = S(t - .02, 18), out = ease((t - (DUR - .25)) / .25);
+  const live = S(t - 3.14, 20);   // act 3: straightens into the browser window
+  const rot = (-3.2 * (1 - live)) * (1 - 0) , y = -90 * (1 - p), sc = (.9 + .1 * p) * (1 - .08 * out);
+  win.style.opacity = t < 0 ? 0 : Math.min(1, t / .08) * (1 - out);
+  win.style.transform = `translateY(${y}px) rotate(${rot}deg) scale(${sc})`;
+  // act 2: the scan beam sweeps down between 2.0 and 2.75, the crisp page is revealed above it
+  const k = ease((t - 2.0) / .75), beamY = k * H;
+  $('new').style.clipPath = `inset(0 0 ${H - beamY}px 0)`;
+  $('beam').style.top = `${beamY - 4}px`;
+  $('beam').style.opacity = t >= 1.95 && t <= 2.85 ? Math.min(1, (t - 1.95) / .05, (2.85 - t) / .1) : 0;
+  const b = S(t - 2.8, 26);
+  $('badge').style.opacity = t >= 2.8 ? Math.min(1, (t - 2.8) / .05) : 0;
+  $('badge').style.transform = `scale(${.6 + .4 * b}) rotate(${-4 * (1 - b)}deg)`;
+  // act 3: the browser bar slides down onto the page
+  $('bar').style.opacity = t >= 3.14 ? Math.min(1, (t - 3.14) / .06) : 0;
+  $('bar').style.transform = `translateY(${18 * (1 - live)}px)`;
+};
+window.setT(0);
+</script></body></html>

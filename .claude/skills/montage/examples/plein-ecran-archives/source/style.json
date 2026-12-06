@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "Plein écran dynamique",
+  "creator": { "lang": "fr" },
+  "colors": { "paper": "#141414", "ink": "#FFFFFF", "accent": "#FFD21F", "onAccent": "#111111" },
+  "paper": { "bg": "flat" },
+  "display": { "font": "Bricolage Grotesque", "weight": 800, "text": "Bricolage Grotesque", "title": "ink", "flat": true },
+  "font": { "family": "Bricolage Grotesque" },
+  "captions": { "style": "rise", "size": 86, "maxWords": 3, "yKeys": [[0, 1400]] },
+  "layout": { "seam": 0 },
+  "cuts": "hard",
+  "zoom": { "drift": 0.008 },
+  "grade": true,
+  "pace": { "speed": 1.1 },
+  "sfx": { "swish": 0, "accents": 0, "kit": { "punch": "assets/sfx/punch.mp3", "pop": "assets/sfx/pop.mp3", "gain": { "punch": -12, "pop": -13 } } },
+  "mix": { "music": -27, "sfx": -28.5, "duck": 0.5 }
+}

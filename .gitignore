@@ -44,3 +44,14 @@ publisher/videos/recevoir_qr.png
 # Configuration et données personnelles
 .motivy/
 *.tok
+
+# Skill montage : fichiers créés par son setup (moteur, modèle de transcription, musiques, icônes)
+.claude/skills/montage/.runtime/
+.claude/skills/montage/assets/music/*.mp3
+.claude/skills/montage/assets/icons/*.png
+.claude/skills/montage/assets/icons/glyph/
+# Travaux vidéo du skill montage (rushs, montages, clés)
+video-agent/rushs/
+video-agent/montages/
+video-agent/.tmp/
+video-agent/.env
